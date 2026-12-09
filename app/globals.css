@@ -1,0 +1,145 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  /*
+   * Primary Brand Color — docs/DESIGN_SYSTEM.md 2.2절 기준(관리자 데모의 --blue).
+   * 연한 배경 톤(soft)은 별도 토큰을 두지 않고 opacity 모디파이어로 처리한다
+   * (예: bg-primary/10). 보조 브랜드 색이 필요하면 --color-primary-2처럼 추가.
+   */
+  --color-primary: #3478f6;
+
+  /* Neutral(Gray) Scale — docs/DESIGN_SYSTEM.md 2.1절 기준(관리자 데모의 ink/muted/line/bg) */
+  --color-gray-50: #f7f8fa;
+  --color-gray-100: #f0f1f3;
+  --color-gray-200: #e8ebef;
+  --color-gray-300: #dfe3e8;
+  --color-gray-400: #9aa1aa;
+  --color-gray-500: #858c97;
+  --color-gray-600: #68717d;
+  --color-gray-700: #4b535e;
+  --color-gray-800: #303640;
+  --color-gray-900: #252a32;
+
+  /*
+   * System Colors — docs/DESIGN_SYSTEM.md 2.2/2.3절 기준.
+   * alert=취소·환불/품절, success=결제완료·진열중, warning=재고 임박(예약 토큰),
+   * information=배송중 등 진행중 상태(데모의 info-purple #7860c8을 재사용).
+   * soft 배경 역시 opacity 모디파이어로 처리(예: bg-system-success/10).
+   */
+  --color-system-alert: #d65c5c;
+  --color-system-success: #219866;
+  --color-system-information: #7860c8;
+  --color-system-warning: #d88932;
+
+  /* Layout — docs/DESIGN_SYSTEM.md 4장 기준(콘텐츠 영역 max-width) */
+  --width-app-canvas: 1440px;
+  --min-width-app-canvas: var(--width-app-canvas);
+
+  /* Font Family — CLAUDE.md 지침: Noto Sans KR을 1순위로 사용 */
+  --font-sans:
+    'Noto Sans KR', 'Pretendard', -apple-system, BlinkMacSystemFont,
+    'Malgun Gothic', sans-serif;
+
+  /*
+   * Typography — 실제 시맨틱 태그 기준 스케일입니다.
+   * 마크업에서는 태그와 1:1로 대응하는 클래스를 그대로 씁니다.
+   * 예: <h4 className="text-h4">, <p className="text-body">
+   * 공통 컴포넌트(components/common)는 이 클래스를 직접 쓰지 않습니다 —
+   * 크기는 프로젝트마다 바뀌므로, 사용하는 쪽 마크업에서 지정합니다.
+   * 새 프로젝트를 시작할 때는 아래 rem/line-height 값만 교체하면 됩니다.
+   */
+  --text-h1: 2.5rem;
+  --text-h1--line-height: 3rem;
+  --text-h1--font-weight: 700;
+
+  --text-h2: 2rem;
+  --text-h2--line-height: 2.5rem;
+  --text-h2--font-weight: 700;
+
+  --text-h3: 1.75rem;
+  --text-h3--line-height: 2.25rem;
+  --text-h3--font-weight: 700;
+
+  --text-h4: 1.5rem;
+  --text-h4--line-height: 2rem;
+  --text-h4--font-weight: 700;
+
+  --text-h5: 1.25rem;
+  --text-h5--line-height: 1.75rem;
+  --text-h5--font-weight: 600;
+
+  --text-h6: 1rem;
+  --text-h6--line-height: 1.5rem;
+  --text-h6--font-weight: 600;
+
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-body--font-weight: 400;
+
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.25rem;
+  --text-small--font-weight: 400;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+:root {
+  /* Semantic - Text */
+  --text-default: var(--color-gray-900);
+  --text-sub: var(--color-gray-800);
+  --text-info: var(--color-gray-600);
+  --text-disabled: var(--color-gray-500);
+
+  /* Semantic - Icon */
+  --icon-default: var(--color-gray-800);
+  --icon-sub: var(--color-gray-600);
+  --icon-disabled: var(--color-gray-400);
+
+  /* Semantic - Border */
+  --border-default: var(--color-gray-400);
+  --border-strong: var(--color-gray-600);
+  --border-disabled: var(--color-gray-300);
+
+  /* Semantic - Divider */
+  --divider-default: var(--color-gray-300);
+  --divider-strong: var(--color-gray-500);
+
+  /* Semantic - Background */
+  --bg-default: var(--color-gray-50);
+  --bg-light: var(--color-gray-100);
+  --bg-deep: var(--color-gray-200);
+}
+
+@theme inline {
+  --color-text-default: var(--text-default);
+  --color-text-sub: var(--text-sub);
+  --color-text-info: var(--text-info);
+  --color-text-disabled: var(--text-disabled);
+  --color-icon-default: var(--icon-default);
+  --color-icon-sub: var(--icon-sub);
+  --color-icon-disabled: var(--icon-disabled);
+  --color-border-default: var(--border-default);
+  --color-border-strong: var(--border-strong);
+  --color-border-disabled: var(--border-disabled);
+  --color-divider-default: var(--divider-default);
+  --color-divider-strong: var(--divider-strong);
+  --color-bg-default: var(--bg-default);
+  --color-bg-light: var(--bg-light);
+  --color-bg-deep: var(--bg-deep);
+}
+
+@layer base {
+  * {
+    @apply border-border-default outline-primary/50;
+  }
+  body {
+    @apply bg-bg-light text-text-default;
+  }
+  html {
+    @apply font-sans;
+  }
+}

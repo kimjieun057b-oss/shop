@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>스토어 관리자 · 대시보드</title>
+  <style>
+    :root {
+      --ink: #252a32;
+      --muted: #858c97;
+      --line: #e8ebef;
+      --bg: #f7f8fa;
+      --blue: #3478f6;
+      --blue-soft: #edf4ff;
+      --green: #219866;
+      --orange: #d88932;
+      --red: #d65c5c
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, "Pretendard", "Noto Sans KR", Arial, sans-serif;
+      font-size: 14px
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer
+    }
+
+    .app {
+      min-height: 100vh
+    }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 232px;
+      background: #fff;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      z-index: 5
+    }
+
+    .brand {
+      height: 66px;
+      display: flex;
+      align-items: center;
+      padding: 0 25px;
+      border-bottom: 1px solid var(--line);
+      font-size: 17px;
+      font-weight: 750;
+      letter-spacing: -.5px
+    }
+
+    .brand-mark {
+      width: 25px;
+      height: 25px;
+      background: #252a32;
+      color: white;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      margin-right: 10px;
+      font-size: 13px
+    }
+
+    .shop-name {
+      margin: 19px 15px 13px;
+      padding: 12px 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #424954;
+      font-size: 13px
+    }
+
+    .shop-name small {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 3px
+    }
+
+    .nav {
+      padding: 0 10px
+    }
+
+    .nav-label {
+      padding: 13px 12px 7px;
+      color: #a0a6af;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .7px
+    }
+
+    .nav-item {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 12px;
+      margin: 2px 0;
+      color: #59616c;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 13px;
+      cursor: pointer
+    }
+
+    .nav-item:hover {
+      background: #f6f7f9
+    }
+
+    .nav-item.active {
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-weight: 650
+    }
+
+    .ico {
+      width: 18px;
+      text-align: center;
+      font-size: 16px;
+      color: inherit
+    }
+
+    .chev {
+      margin-left: auto;
+      color: #9ba2ad
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding: 14px 10px 20px;
+      border-top: 1px solid var(--line)
+    }
+
+    .main {
+      margin-left: 232px;
+      min-height: 100vh
+    }
+
+    .topbar {
+      height: 66px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 34px
+    }
+
+    .crumb {
+      color: #9299a3;
+      font-size: 12px
+    }
+
+    .crumb b {
+      color: #515964;
+      font-weight: 550
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      color: #59616c;
+      font-size: 12px
+    }
+
+    .store-link {
+      color: #59616c;
+      text-decoration: none
+    }
+
+    .avatar {
+      width: 29px;
+      height: 29px;
+      border-radius: 50%;
+      background: #edf0f4;
+      display: inline-grid;
+      place-items: center;
+      margin-right: 7px
+    }
+
+    .content {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 31px 36px 48px
+    }
+
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 25px
+    }
+
+    .page-head h1 {
+      font-size: 23px;
+      letter-spacing: -.7px;
+      margin: 0 0 7px;
+      font-weight: 700
+    }
+
+    .sub {
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .head-actions {
+      display: flex;
+      gap: 8px
+    }
+
+    .btn {
+      border: 1px solid #dfe3e8;
+      background: white;
+      color: #4f5864;
+      padding: 9px 13px;
+      border-radius: 5px;
+      font-size: 12px
+    }
+
+    .btn.primary {
+      background: #303640;
+      border-color: #303640;
+      color: white
+    }
+
+    .btn:hover {
+      filter: brightness(.97)
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 13px;
+      letter-spacing: -.2px
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 26px
+    }
+
+    .metric {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 17px 19px 16px;
+      min-height: 112px
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: #737b86;
+      margin-bottom: 12px
+    }
+
+    .metric-value {
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -.7px
+    }
+
+    .metric-foot {
+      font-size: 11px;
+      color: #9aa1aa;
+      margin-top: 8px
+    }
+
+    .up {
+      color: var(--blue);
+      font-weight: 600
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) minmax(280px, 1fr);
+      gap: 16px;
+      margin-bottom: 17px
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px
+    }
+
+    .panel-head {
+      height: 55px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .panel-head h2 {
+      font-size: 14px;
+      margin: 0;
+      font-weight: 700
+    }
+
+    .more {
+      color: var(--blue);
+      font-size: 12px;
+      text-decoration: none
+    }
+
+    .table-wrap {
+      overflow-x: auto
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap
+    }
+
+    th {
+      height: 39px;
+      background: #fafbfc;
+      color: #89919c;
+      font-size: 11px;
+      font-weight: 550;
+      text-align: left;
+      padding: 0 15px;
+      border-bottom: 1px solid var(--line)
+    }
+
+    td {
+      height: 53px;
+      padding: 0 15px;
+      border-bottom: 1px solid #f0f1f3;
+      font-size: 12px;
+      color: #4b535e
+    }
+
+    tr:last-child td {
+      border-bottom: 0
+    }
+
+    .order-no {
+      color: #5d6b7d;
+      font-variant-numeric: tabular-nums
+    }
+
+    .amount {
+      font-weight: 650;
+      color: #303640
+    }
+
+    .status {
+      display: inline-block;
+      padding: 5px 8px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 600
+    }
+
+    .s-paid {
+      background: #edf7f1;
+      color: #26845b
+    }
+
+    .s-ready {
+      background: #edf4ff;
+      color: #3478d9
+    }
+
+    .s-shipping {
+      background: #f2efff;
+      color: #7860c8
+    }
+
+    .s-cancel {
+      background: #fff1f0;
+      color: #c75b54
+    }
+
+    .ops {
+      padding: 2px 18px
+    }
+
+    .op-row {
+      height: 66px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid #eff1f3;
+      gap: 12px
+    }
+
+    .op-row:last-child {
+      border-bottom: 0
+    }
+
+    .op-icon {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      color: #68717d;
+      font-size: 15px
+    }
+
+    .op-label {
+      font-size: 12px;
+      color: #525b66
+    }
+
+    .op-count {
+      margin-left: auto;
+      font-size: 17px;
+      font-weight: 700
+    }
+
+    .op-arrow {
+      color: #a5abb3;
+      margin-left: 5px
+    }
+
+    .product-panel {
+      margin-top: 17px
+    }
+
+    .product-name {
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 4px;
+      background: #f0f1f2;
+      display: grid;
+      place-items: center;
+      font-size: 17px
+    }
+
+    .product-title {
+      font-weight: 550;
+      color: #414954
+    }
+
+    .stock-low {
+      color: var(--red);
+      font-weight: 600
+    }
+
+    .stock-ok {
+      color: #59616c
+    }
+
+    .footer-note {
+      font-size: 11px;
+      color: #a0a6af;
+      margin-top: 20px;
+      text-align: right
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #303640;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 5px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: .2s
+    }
+
+    .toast.show {
+      opacity: 1
+    }
+
+    .chart-panel {
+      margin: 0 0 17px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px
+    }
+
+    .chart-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 7px
+    }
+
+    .period-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #8b929c;
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px
+    }
+
+    .period-btn.active {
+      background: #f0f4fa;
+      color: #3d4857;
+      font-weight: 650
+    }
+
+    .chart-summary {
+      display: flex;
+      gap: 30px;
+      padding: 17px 20px 4px;
+      align-items: flex-end;
+      flex-wrap: wrap
+    }
+
+    .chart-total-label {
+      font-size: 11px;
+      color: #858d98;
+      margin-bottom: 6px
+    }
+
+    .chart-total {
+      font-size: 23px;
+      font-weight: 720;
+      letter-spacing: -.7px
+    }
+
+    .chart-change {
+      font-size: 11px;
+      color: var(--blue);
+      margin-left: 8px;
+      font-weight: 600
+    }
+
+    .chart-compare {
+      font-size: 11px;
+      color: #9aa1aa;
+      margin-left: auto
+    }
+
+    .chart-area {
+      padding: 4px 18px 13px
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 205px;
+      display: block;
+      overflow: visible
+    }
+
+    .chart-grid {
+      stroke: #edf0f3;
+      stroke-width: 1
+    }
+
+    .chart-line {
+      fill: none;
+      stroke: #4b83ed;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round
+    }
+
+    .chart-fill {
+      fill: url(#chartFill);
+      opacity: .75
+    }
+
+    .chart-dot {
+      fill: #fff;
+      stroke: #4b83ed;
+      stroke-width: 2
+    }
+
+    .chart-label {
+      fill: #9aa1aa;
+      font-size: 10px
+    }
+
+    .chart-y-label {
+      fill: #9aa1aa;
+      font-size: 10px;
+      text-anchor: end
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      font-size: 10px;
+      color: #9299a3
+    }
+
+    .legend-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4b83ed;
+      display: inline-block;
+      margin-right: 5px
+    }
+
+    @media(max-width:680px) {
+      .chart-summary {
+        gap: 14px
+      }
+
+      .chart-compare {
+        margin-left: 0;
+        width: 100%
+      }
+
+      .chart-svg {
+        height: 175px
+      }
+    }
+
+    @media(max-width:1050px) {
+      .sidebar {
+        width: 205px
+      }
+
+      .main {
+        margin-left: 205px
+      }
+
+      .content {
+        padding: 26px 22px
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .two-col {
+        grid-template-columns: 1fr
+      }
+    }
+
+    @media(max-width:680px) {
+      .sidebar {
+        width: 62px
+      }
+
+      .brand {
+        padding: 0;
+        justify-content: center
+      }
+
+      .brand-word,
+      .shop-name,
+      .nav-label,
+      .nav-item span:not(.ico),
+      .chev,
+      .sidebar-bottom .nav-item span:not(.ico) {
+        display: none
+      }
+
+      .nav {
+        padding: 0 8px
+      }
+
+      .nav-item {
+        justify-content: center;
+        padding: 0
+      }
+
+      .main {
+        margin-left: 62px
+      }
+
+      .topbar {
+        padding: 0 15px
+      }
+
+      .content {
+        padding: 22px 13px
+      }
+
+      .page-head {
+        gap: 12px;
+        flex-direction: column
+      }
+
+      .metrics {
+        gap: 8px
+      }
+
+      .metric {
+        padding: 13px;
+        min-height: 100px
+      }
+
+      .metric-value {
+        font-size: 19px
+      }
+
+      .top-right {
+        gap: 8px
+      }
+
+      .store-link {
+        display: none
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">S</span><span class="brand-word">STORE ADMIN</span></div>
+      <div class="shop-name">
+        <div><small>관리 중인 쇼핑몰</small>브랜드 스토어</div><span>⌄</span>
+      </div>
+      <nav class="nav">
+        <div class="nav-label">쇼핑몰 운영</div>
+        <a class="nav-item active" data-page="대시보드"><span class="ico">▦</span><span>대시보드</span></a>
+        <a class="nav-item" data-page="주문관리"><span class="ico">▤</span><span>주문관리</span><span class="chev">⌄</span></a>
+        <a class="nav-item" data-page="배송관리"><span class="ico">▱</span><span>배송관리</span></a>
+        <a class="nav-item" data-page="상품관리"><span class="ico">▧</span><span>상품관리</span><span class="chev">⌄</span></a>
+        <a class="nav-item" data-page="회원관리"><span class="ico">♙</span><span>회원관리</span></a>
+        <div class="nav-label">고객 및 콘텐츠</div>
+        <a class="nav-item" data-page="CS관리"><span class="ico">▢</span><span>CS관리</span></a>
+        <a class="nav-item" data-page="공지사항관리"><span class="ico">▤</span><span>공지사항관리</span></a>
+      </nav>
+      <div class="sidebar-bottom"><a class="nav-item" data-page="환경설정"><span class="ico">⚙</span><span>환경설정</span></a>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="crumb">관리자 <span style="padding:0 7px;color:#c1c6cd">/</span> <b id="crumb">대시보드</b></div>
+        <div class="top-right"><a href="#" class="store-link"
+            onclick="notify('쇼핑몰 미리보기는 연결 후 사용할 수 있습니다.');return false">↗ 쇼핑몰 바로가기</a><span>│</span><span><span
+              class="avatar">●</span>관리자&nbsp;⌄</span></div>
+      </header>
+      <div class="content">
+        <div class="page-head">
+          <div>
+            <h1 id="page-title">대시보드</h1>
+            <div class="sub">브랜드 스토어의 운영 현황을 한눈에 확인할 수 있습니다.</div>
+          </div>
+          <div class="head-actions"><button class="btn" id="dateBtn">▦ &nbsp;오늘 · 2026.12.09&nbsp;⌄</button><button
+              class="btn" onclick="notify('화면이 새로고침되었습니다.')">↻ 새로고침</button></div>
+        </div>
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label">오늘 매출</div>
+            <div class="metric-value">₩1,280,000</div>
+            <div class="metric-foot">전일 대비 <span class="up">12.5% ↑</span></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">오늘 주문</div>
+            <div class="metric-value">18<span style="font-size:14px;font-weight:500;margin-left:3px">건</span></div>
+            <div class="metric-foot">전일 대비 <span class="up">6.3% ↑</span></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">신규 회원</div>
+            <div class="metric-value">12<span style="font-size:14px;font-weight:500;margin-left:3px">명</span></div>
+            <div class="metric-foot">오늘 가입한 회원</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">처리 대기 문의</div>
+            <div class="metric-value">5<span style="font-size:14px;font-weight:500;margin-left:3px">건</span></div>
+            <div class="metric-foot">답변이 필요한 문의</div>
+          </div>
+        </div>
+
+        <section class="chart-panel">
+          <div class="panel-head">
+            <h2>매출 추이</h2>
+            <div class="chart-toolbar" aria-label="매출 조회 기간">
+              <button class="period-btn active" data-period="7">최근 7일</button>
+              <button class="period-btn" data-period="30">최근 30일</button>
+            </div>
+          </div>
+          <div class="chart-summary">
+            <div>
+              <div class="chart-total-label">선택 기간 매출</div>
+              <div class="chart-total" id="chartTotal">₩6,840,000 <span class="chart-change"
+                  id="chartChange">+12.5%</span></div>
+            </div>
+            <div>
+              <div class="chart-total-label">일평균 매출</div>
+              <div class="chart-total" id="chartAverage">₩977,143</div>
+            </div>
+            <div class="chart-compare" id="chartCompare">이전 기간 대비 매출이 증가했습니다.</div>
+          </div>
+          <div class="chart-area">
+            <svg class="chart-svg" id="salesChart" viewBox="0 0 900 205" role="img" aria-label="최근 7일 매출 추이 선 그래프">
+              <defs>
+                <linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#8db4ff" stop-opacity=".28" />
+                  <stop offset="100%" stop-color="#8db4ff" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <line class="chart-grid" x1="55" y1="22" x2="885" y2="22" />
+              <line class="chart-grid" x1="55" y1="65" x2="885" y2="65" />
+              <line class="chart-grid" x1="55" y1="108" x2="885" y2="108" />
+              <line class="chart-grid" x1="55" y1="151" x2="885" y2="151" />
+              <text class="chart-y-label" x="45" y="25">₩1.5M</text><text class="chart-y-label" x="45"
+                y="68">₩1.0M</text><text class="chart-y-label" x="45" y="111">₩0.5M</text><text class="chart-y-label"
+                x="45" y="154">₩0</text>
+              <path class="chart-fill" id="chartFillPath"
+                d="M55 87 L193 103 L331 73 L469 91 L607 51 L745 67 L883 42 L883 151 L55 151 Z" />
+              <path class="chart-line" id="chartLinePath" d="M55 87 L193 103 L331 73 L469 91 L607 51 L745 67 L883 42" />
+              <g id="chartDots">
+                <circle class="chart-dot" cx="55" cy="87" r="4" />
+                <circle class="chart-dot" cx="193" cy="103" r="4" />
+                <circle class="chart-dot" cx="331" cy="73" r="4" />
+                <circle class="chart-dot" cx="469" cy="91" r="4" />
+                <circle class="chart-dot" cx="607" cy="51" r="4" />
+                <circle class="chart-dot" cx="745" cy="67" r="4" />
+                <circle class="chart-dot" cx="883" cy="42" r="4" />
+              </g>
+              <g id="chartXLabels"><text class="chart-label" x="55" y="181" text-anchor="middle">12.03</text><text
+                  class="chart-label" x="193" y="181" text-anchor="middle">12.04</text><text class="chart-label" x="331"
+                  y="181" text-anchor="middle">12.05</text><text class="chart-label" x="469" y="181"
+                  text-anchor="middle">12.06</text><text class="chart-label" x="607" y="181"
+                  text-anchor="middle">12.07</text><text class="chart-label" x="745" y="181"
+                  text-anchor="middle">12.08</text><text class="chart-label" x="883" y="181"
+                  text-anchor="middle">12.09</text></g>
+            </svg>
+            <div class="chart-legend"><span><i class="legend-dot"></i>결제 완료 매출</span><span>· 취소/환불 금액 제외</span></div>
+          </div>
+        </section>
+
+        <div class="two-col">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>최근 주문</h2><a class="more" href="#" onclick="activate('주문관리');return false">전체 주문 보기　›</a>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>주문번호</th>
+                    <th>주문자</th>
+                    <th>주문일</th>
+                    <th>결제금액</th>
+                    <th>주문상태</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="order-no">20261209-00018</td>
+                    <td>김지현</td>
+                    <td>12.09 14:32</td>
+                    <td class="amount">₩79,000</td>
+                    <td><span class="status s-paid">결제완료</span></td>
+                  </tr>
+                  <tr>
+                    <td class="order-no">20261209-00017</td>
+                    <td>이수민</td>
+                    <td>12.09 13:50</td>
+                    <td class="amount">₩129,000</td>
+                    <td><span class="status s-ready">배송준비</span></td>
+                  </tr>
+                  <tr>
+                    <td class="order-no">20261209-00016</td>
+                    <td>박지훈</td>
+                    <td>12.09 13:24</td>
+                    <td class="amount">₩59,000</td>
+                    <td><span class="status s-shipping">배송중</span></td>
+                  </tr>
+                  <tr>
+                    <td class="order-no">20261209-00015</td>
+                    <td>최서연</td>
+                    <td>12.09 12:17</td>
+                    <td class="amount">₩89,000</td>
+                    <td><span class="status s-paid">결제완료</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <h2>운영 현황</h2><span style="font-size:11px;color:#9aa1aa">확인 필요 업무</span>
+            </div>
+            <div class="ops">
+              <div class="op-row" onclick="activate('배송관리')" style="cursor:pointer"><span class="op-icon">▱</span><span
+                  class="op-label">배송 준비</span><strong class="op-count">8건</strong><span class="op-arrow">›</span></div>
+              <div class="op-row" onclick="activate('주문관리')" style="cursor:pointer"><span class="op-icon">↶</span><span
+                  class="op-label">취소·환불 요청</span><strong class="op-count">2건</strong><span class="op-arrow">›</span>
+              </div>
+              <div class="op-row" onclick="activate('CS관리')" style="cursor:pointer"><span class="op-icon">▢</span><span
+                  class="op-label">미답변 문의</span><strong class="op-count">5건</strong><span class="op-arrow">›</span>
+              </div>
+            </div>
+          </section>
+        </div>
+        <section class="panel product-panel">
+          <div class="panel-head">
+            <h2>최근 등록 상품</h2><a class="more" href="#" onclick="activate('상품관리');return false">상품 관리　›</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:43%">상품명</th>
+                  <th>판매가</th>
+                  <th>재고</th>
+                  <th>진열 상태</th>
+                  <th>등록일</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <div class="product-name"><span class="thumb">🧥</span><span class="product-title">베이직 라운드 니트</span>
+                    </div>
+                  </td>
+                  <td class="amount">₩49,000</td>
+                  <td class="stock-ok">120개</td>
+                  <td><span class="status s-paid">진열중</span></td>
+                  <td>2026.12.09</td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="product-name"><span class="thumb">👜</span><span class="product-title">데일리 숄더백</span>
+                    </div>
+                  </td>
+                  <td class="amount">₩79,000</td>
+                  <td class="stock-ok">85개</td>
+                  <td><span class="status s-paid">진열중</span></td>
+                  <td>2026.12.08</td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="product-name"><span class="thumb">👟</span><span class="product-title">컴포트 스니커즈</span>
+                    </div>
+                  </td>
+                  <td class="amount">₩89,000</td>
+                  <td class="stock-low">3개</td>
+                  <td><span class="status s-paid">진열중</span></td>
+                  <td>2026.12.07</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <div class="footer-note">※ 화면 내 주문·매출·상품 정보는 UI 확인을 위한 예시 데이터입니다.</div>
+      </div>
+    </main>
+    <div class="toast" id="toast"></div>
+  </div>
+  <script>
+    function notify(message) { const t = document.getElementById('toast'); t.textContent = message; t.classList.add('show'); clearTimeout(window.toastTimer); window.toastTimer = setTimeout(() => t.classList.remove('show'), 2200) }
+    function activate(page) { document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === page)); document.getElementById('crumb').textContent = page; document.getElementById('page-title').textContent = page; if (page !== '대시보드') notify(page + ' 화면은 메뉴 구조 확인용 데모입니다.') }
+    document.querySelectorAll('.nav-item').forEach(el => el.addEventListener('click', () => activate(el.dataset.page)));
+
+    const salesPeriods = {
+      7: { total: '₩6,840,000', average: '₩977,143', change: '+12.5%', compare: '이전 7일 대비 매출이 증가했습니다.', labels: ['12.03', '12.04', '12.05', '12.06', '12.07', '12.08', '12.09'], values: [740, 560, 910, 690, 1160, 980, 1280] },
+      30: { total: '₩24,360,000', average: '₩812,000', change: '+8.2%', compare: '이전 30일 대비 매출이 증가했습니다.', labels: ['11.10', '11.15', '11.20', '11.25', '11.30', '12.04', '12.09'], values: [520, 760, 610, 980, 820, 1090, 1280] }
+    };
+    function renderSalesChart(period) {
+      const d = salesPeriods[period], left = 55, right = 883, top = 22, bottom = 151, max = 1500;
+      const points = d.values.map((v, i) => ({ x: left + (right - left) * i / (d.values.length - 1), y: bottom - (v / max) * (bottom - top) }));
+      const line = points.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ');
+      document.getElementById('chartLinePath').setAttribute('d', line);
+      document.getElementById('chartFillPath').setAttribute('d', line + ' L ' + right + ' ' + bottom + ' L ' + left + ' ' + bottom + ' Z');
+      document.getElementById('chartDots').innerHTML = points.map(p => `<circle class="chart-dot" cx="${p.x}" cy="${p.y}" r="4"/>`).join('');
+      document.getElementById('chartXLabels').innerHTML = d.labels.map((label, i) => `<text class="chart-label" x="${points[i].x}" y="181" text-anchor="middle">${label}</text>`).join('');
+      document.getElementById('chartTotal').innerHTML = d.total + ' <span class="chart-change">' + d.change + '</span>';
+      document.getElementById('chartAverage').textContent = d.average;
+      document.getElementById('chartCompare').textContent = d.compare;
+      document.querySelectorAll('.period-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.period === String(period)));
+      document.getElementById('salesChart').setAttribute('aria-label', period === 7 ? '최근 7일 매출 추이 선 그래프' : '최근 30일 매출 추이 선 그래프');
+    }
+    document.querySelectorAll('.period-btn').forEach(btn => btn.addEventListener('click', () => renderSalesChart(Number(btn.dataset.period))));
+
+    document.getElementById('dateBtn').addEventListener('click', () => notify('현재 데모는 오늘 기준 예시 데이터를 표시합니다.'));
+  </script>
+</body>
+
+</html>
