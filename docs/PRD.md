@@ -122,8 +122,10 @@
 - **User**: id, email, password_hash, name, phone, status, created_at
 - **Address**: id, user_id, recipient, phone, address, is_default
 - **Category**: id, name, parent_id
-- **Product**: id, name, description, price, discount_price, category_id, status(진열/숨김), created_at
-- **ProductOption**: id, product_id, option_name(예: 색상/사이즈), option_value, stock, additional_price
+- **Product**: id, sku, name, description, price, discount_price, discount_rate, category_id, status(진열/숨김), thumbnail_url, images(복수), created_at
+  - 아래는 신발/의류 업종 기준 필드로, 다른 업종으로 교체 시 함께 바뀌는 항목: brand, material, gender(women/men/unisex/kids), is_new, is_best
+- **ProductOption**: id, product_id, option_name(예: 색상/사이즈), stock, additional_price
+  - option_value는 업종에 따라 1축(색상만 등) 또는 2축(색상+사이즈처럼 색상/사이즈를 각각의 컬럼으로 분리) 구조를 선택한다. 본 신발 쇼핑몰은 2축(color, size) 구조를 사용한다.
 - **Cart / CartItem**: user_id(또는 세션 id), product_id, option_id, quantity
 - **Order**: id, user_id, order_number, status, total_amount, shipping_fee, created_at
 - **OrderItem**: order_id, product_id, option_id, quantity, price_at_order
