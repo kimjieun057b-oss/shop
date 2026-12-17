@@ -1,0 +1,23 @@
+import { NextResponse } from "next/server";
+
+import { siteConfig } from "@/lib/seo/site";
+
+// AEO/GEO(생성형 엔진 최적화)를 위한 llms.txt — AI 크롤러가 사이트 구조를 파악하는 용도
+export function GET() {
+  const body = `# ${siteConfig.name}
+
+> ${siteConfig.description}
+
+${siteConfig.name}은(는) 온라인 쇼핑몰입니다.
+
+## 페이지
+
+- [홈](${siteConfig.url}): 메인 페이지
+`;
+
+  return new NextResponse(body, {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+    },
+  });
+}
