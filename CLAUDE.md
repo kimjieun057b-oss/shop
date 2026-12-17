@@ -18,7 +18,7 @@
 | Language     | TypeScript                                                                               |
 | Styling      | Tailwind CSS                                                                             |
 | 배포         | Cloudflare Workers (`@opennextjs/cloudflare` 등 어댑터)                                  |
-| Database     | Cloudflare D1 (SQLite) + Drizzle ORM                                                     |
+| Database     | Cloudflare D1 (SQLite), 바인딩으로 직접 쿼리 (ORM 미사용)                                |
 | 세션 / 캐시  | Cloudflare KV                                                                            |
 | File Storage | Cloudflare R2                                                                            |
 | Auth / 권한  | 자체 이메일/비밀번호 인증 (+ 선택적 소셜 로그인), 관리자 인증은 별도 네임스페이스로 분리 |
