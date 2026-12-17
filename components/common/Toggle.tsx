@@ -25,12 +25,12 @@ function Toggle({
         onCheckedChange={(value) => onCheckedChange?.(value)}
         disabled={disabled}
         className={cn(
-          'relative inline-flex h-7 w-13.5 shrink-0 items-center rounded-full px-1 transition-colors outline-none disabled:cursor-not-allowed',
+          'relative inline-flex h-6.5 w-12.5 shrink-0 items-center rounded-full px-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed',
           disabled
             ? 'bg-gray-100'
             : checked
               ? 'bg-system-success'
-              : 'bg-gray-500'
+              : 'bg-gray-400'
         )}
       >
         <span
@@ -55,12 +55,12 @@ function Toggle({
           data-slot="toggle-thumb"
           className={cn(
             'size-5 shrink-0 rounded-full shadow transition-transform duration-200 ease-in-out',
-            checked ? 'translate-x-6.5' : 'translate-x-0',
+            checked ? 'translate-x-5.5' : 'translate-x-0',
             disabled ? 'bg-gray-300' : 'bg-white'
           )}
         />
       </SwitchPrimitive.Root>
-      {label && <span className="text-text-default">{label}</span>}
+      {label && <span className="text-sm text-gray-700">{label}</span>}
     </label>
   );
 }

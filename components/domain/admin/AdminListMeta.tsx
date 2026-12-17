@@ -14,7 +14,7 @@ function AdminListMeta({ label, count, className }: AdminListMetaProps) {
     <div
       data-slot="admin-list-meta"
       className={cn(
-        'flex items-center justify-between border-b border-gray-200 px-4 py-3.25 text-[11px] text-gray-400',
+        'flex items-center justify-between border-b border-gray-200 px-4 py-3.25 text-sm text-gray-400',
         className
       )}
     >

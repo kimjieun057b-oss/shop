@@ -6,10 +6,15 @@ import { useMemo, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { CheckBox } from '@/components/common/CheckBox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/common/Dialog';
+import { Input } from '@/components/common/Input';
+import { Textarea } from '@/components/common/Textarea';
 import {
   AdminEmptyState,
   AdminFilterTab,
   AdminFilterTabs,
+  AdminFormActions,
+  AdminFormField,
+  AdminFormSection,
   AdminListMeta,
   AdminPageHeader,
   AdminPagination,
@@ -32,7 +37,7 @@ import {
 
 import { useAdminToastContext } from '../../_components/admin-toast-context';
 import { NOTICES_PATH } from '../../_components/nav-config';
-import type { NoticeListItem } from './types';
+import type { NoticeListItem, PolicyDocument } from './types';
 
 const PAGE_SIZE = 10;
 
@@ -41,6 +46,30 @@ type PinFilter = '전체' | '고정' | '일반';
 const PIN_FILTERS: PinFilter[] = ['전체', '고정', '일반'];
 
 type SortOption = 'latest' | 'oldest';
+
+// docs/PRD.md 5.8절: 공지사항관리 메뉴는 공지사항 CRUD와 약관·정책 본문 수정을 함께 묶는다.
+type NoticeMainTab = '공지사항' | '약관·정책';
+const NOTICE_MAIN_TABS: NoticeMainTab[] = ['공지사항', '약관·정책'];
+
+// 공지사항과 달리 등록/삭제가 없는 단일 문서 2건의 데모 초기값.
+const POLICIES_INITIAL: PolicyDocument[] = [
+  {
+    id: 'privacy',
+    title: '개인정보처리방침',
+    effectiveDate: '2026-12-15',
+    content:
+      '브랜드 스토어(이하 "회사")는 「개인정보보호법」에 따라 이용자의 개인정보를 소중히 보호하고 있습니다.\n\n제1조(수집하는 개인정보 항목)\n회사는 회원가입, 주문·배송을 위해 이름, 이메일, 휴대폰번호, 배송지 주소를 수집합니다.\n\n제2조(개인정보의 보유 및 이용기간)\n회원 탈퇴 시 지체 없이 파기하며, 관계 법령에 따라 보존이 필요한 경우 해당 기간 동안 보관합니다.',
+    updatedAt: '2026-12-01',
+  },
+  {
+    id: 'terms',
+    title: '서비스 이용약관',
+    effectiveDate: '2026-12-01',
+    content:
+      '제1조(목적)\n이 약관은 브랜드 스토어(이하 "회사")가 제공하는 쇼핑몰 서비스의 이용 조건 및 절차에 관한 사항을 정함을 목적으로 합니다.\n\n제2조(용어의 정의)\n"회원"이란 회사와 서비스 이용계약을 체결하고 아이디를 부여받은 자를 말합니다.\n\n제3조(약관의 효력 및 변경)\n회사는 필요한 경우 관계 법령을 위배하지 않는 범위에서 이 약관을 변경할 수 있습니다.',
+    updatedAt: '2026-11-20',
+  },
+];
 
 function todayAsDateString() {
   return new Date().toISOString().slice(0, 10);
@@ -53,6 +82,8 @@ type NoticesPageClientProps = {
 function NoticesPageClient({ notices: initialNotices }: NoticesPageClientProps) {
   const { showToast } = useAdminToastContext();
 
+  const [mainTab, setMainTab] = useState<NoticeMainTab>('공지사항');
+
   const [notices, setNotices] = useState<NoticeListItem[]>(initialNotices);
   const [keyword, setKeyword] = useState('');
   const [pinFilter, setPinFilter] = useState<PinFilter>('전체');
@@ -60,6 +91,8 @@ function NoticesPageClient({ notices: initialNotices }: NoticesPageClientProps) 
   const [page, setPage] = useState(1);
 
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
+
+  const [policies, setPolicies] = useState<PolicyDocument[]>(POLICIES_INITIAL);
 
   const summary = useMemo(() => {
     const pinned = notices.filter((notice) => notice.isPinned).length;
@@ -124,37 +157,114 @@ function NoticesPageClient({ notices: initialNotices }: NoticesPageClientProps) 
     setDeleteTargetId(null);
   }
 
+  function handlePolicyFieldChange(
+    id: PolicyDocument['id'],
+    field: 'effectiveDate' | 'content',
+    value: string
+  ) {
+    setPolicies((prev) =>
+      prev.map((policy) => (policy.id === id ? { ...policy, [field]: value } : policy))
+    );
+  }
+
+  function handlePolicySave(id: PolicyDocument['id']) {
+    const target = policies.find((policy) => policy.id === id);
+    if (!target) return;
+    if (!target.effectiveDate.trim() || !target.content.trim()) {
+      showToast('시행일과 본문을 입력해 주세요.');
+      return;
+    }
+    setPolicies((prev) =>
+      prev.map((policy) =>
+        policy.id === id ? { ...policy, updatedAt: todayAsDateString() } : policy
+      )
+    );
+    showToast(`${target.title}이(가) 저장되었습니다.`);
+  }
+
   return (
     <>
       <AdminPageHeader
         title="공지사항관리"
-        description="쇼핑몰에 노출되는 공지사항을 등록·수정하고 상단 고정 여부를 관리합니다."
+        description="쇼핑몰에 노출되는 공지사항과 약관·정책 페이지를 관리합니다."
         actions={
-          <Button size="small" nativeButton={false} render={<Link href={`${NOTICES_PATH}/new`} />}>
-            + 공지 등록
-          </Button>
+          mainTab === '공지사항' ? (
+            <Button size="small" nativeButton={false} render={<Link href={`${NOTICES_PATH}/new`} />}>
+              + 공지 등록
+            </Button>
+          ) : undefined
         }
       />
 
-      <div className="mb-4.25 grid grid-cols-3 gap-2.5">
-        <AdminSummaryCard label="전체 공지" value={`${summary.total}건`} />
-        <AdminSummaryCard label="고정 공지" value={`${summary.pinned}건`} />
-        <AdminSummaryCard label="이번 달 등록" value={`${summary.thisMonth}건`} />
-      </div>
-
-      <AdminFilterTabs aria-label="고정 여부 필터">
-        {PIN_FILTERS.map((filter) => (
-          <AdminFilterTab
-            key={filter}
-            active={pinFilter === filter}
-            onClick={() => applyFilter(() => setPinFilter(filter))}
-          >
-            {filter}
+      <AdminFilterTabs aria-label="공지사항관리 메뉴">
+        {NOTICE_MAIN_TABS.map((item) => (
+          <AdminFilterTab key={item} active={mainTab === item} onClick={() => setMainTab(item)}>
+            {item}
           </AdminFilterTab>
         ))}
       </AdminFilterTabs>
 
-      <AdminToolbar
+      {mainTab === '약관·정책' ? (
+        <div className="mt-4.25 flex flex-col gap-4.25">
+          {policies.map((policy) => (
+            <AdminFormSection
+              key={policy.id}
+              title={policy.title}
+              description={`실제 연동 시 쇼핑몰 푸터·${policy.title} 페이지에 이 본문이 그대로 노출됩니다.`}
+            >
+              <div className="flex flex-col gap-4.5">
+                <AdminFormField label="시행일" hint="YYYY-MM-DD 형식으로 입력하세요.">
+                  <Input
+                    size="small"
+                    className="w-45"
+                    value={policy.effectiveDate}
+                    onChange={(event) =>
+                      handlePolicyFieldChange(policy.id, 'effectiveDate', event.target.value)
+                    }
+                  />
+                </AdminFormField>
+                <AdminFormField label="본문" hint={`최근 수정일 ${policy.updatedAt}`}>
+                  <Textarea
+                    size="small"
+                    className="min-h-56"
+                    value={policy.content}
+                    onChange={(event) =>
+                      handlePolicyFieldChange(policy.id, 'content', event.target.value)
+                    }
+                  />
+                </AdminFormField>
+              </div>
+              <AdminFormActions>
+                <Button onClick={() => handlePolicySave(policy.id)}>저장</Button>
+              </AdminFormActions>
+            </AdminFormSection>
+          ))}
+
+          <div className="text-right text-sm text-gray-400">
+            ※ 데모 화면이며, 저장 내용은 실제로 저장되지 않습니다.
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="mt-4.25 mb-4.25 grid grid-cols-3 gap-2.5">
+            <AdminSummaryCard label="전체 공지" value={`${summary.total}건`} />
+            <AdminSummaryCard label="고정 공지" value={`${summary.pinned}건`} />
+            <AdminSummaryCard label="이번 달 등록" value={`${summary.thisMonth}건`} />
+          </div>
+
+          <AdminFilterTabs aria-label="고정 여부 필터">
+            {PIN_FILTERS.map((filter) => (
+              <AdminFilterTab
+                key={filter}
+                active={pinFilter === filter}
+                onClick={() => applyFilter(() => setPinFilter(filter))}
+              >
+                {filter}
+              </AdminFilterTab>
+            ))}
+          </AdminFilterTabs>
+
+          <AdminToolbar
         left={
           <>
             <AdminSearchInput
@@ -214,7 +324,7 @@ function NoticesPageClient({ notices: initialNotices }: NoticesPageClientProps) 
                     <AdminTableCell density="comfortable">
                       <span className="flex flex-col">
                         <span className="font-medium text-gray-800">{notice.title}</span>
-                        <span className="mt-0.75 line-clamp-1 text-[11px] text-gray-400">
+                        <span className="mt-0.75 line-clamp-1 text-sm text-gray-400">
                           {notice.content}
                         </span>
                       </span>
@@ -250,9 +360,11 @@ function NoticesPageClient({ notices: initialNotices }: NoticesPageClientProps) 
         <AdminPagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
       </AdminPanel>
 
-      <div className="mt-5 text-right text-[11px] text-gray-400">
-        ※ data/notices.json 기준 예시 데이터이며, 실제 연동 전 UI 확인용입니다.
-      </div>
+          <div className="mt-5 text-right text-sm text-gray-400">
+            ※ data/notices.json 기준 예시 데이터이며, 실제 연동 전 UI 확인용입니다.
+          </div>
+        </>
+      )}
 
       <Dialog
         open={deleteTarget != null}

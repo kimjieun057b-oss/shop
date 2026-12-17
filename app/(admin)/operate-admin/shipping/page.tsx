@@ -246,7 +246,7 @@ export default function ShippingPage() {
         <AdminPagination page={currentPage} totalPages={totalPages} onPageChange={setPage} />
       </AdminPanel>
 
-      <div className="mt-5 text-right text-[11px] text-gray-400">
+      <div className="mt-5 text-right text-sm text-gray-400">
         ※ 배송 정보는 화면 확인을 위한 예시 데이터입니다. 실제 택배사 연동은 별도 개발이 필요합니다.
       </div>
     </>

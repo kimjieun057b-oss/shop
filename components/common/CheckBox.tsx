@@ -38,8 +38,8 @@ const checkboxIndicatorVariants = cva(
   }
 );
 
-const checkboxLabelClassName = 'text-gray-800';
-const checkboxDescriptionClassName = 'text-gray-600';
+const checkboxLabelClassName = 'text-sm text-gray-700';
+const checkboxDescriptionClassName = 'text-sm text-gray-400';
 
 type CheckboxSize = VariantProps<typeof checkboxControlVariants>['size'];
 

@@ -82,12 +82,12 @@ function FileUpload({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={cn(
-        'relative flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed bg-gray-100 px-4 py-4.5 text-center transition-colors has-focus-visible:border-primary has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50',
+        'relative flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed bg-gray-50 px-4 py-4.5 text-center text-sm transition-colors has-focus-visible:border-primary/60 has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50',
         state === 'error'
           ? 'border-system-alert'
           : isDragging
-            ? 'border-gray-600'
-            : 'border-gray-400 hover:border-gray-600',
+            ? 'border-gray-500'
+            : 'border-gray-300 hover:border-gray-400',
         containerClassName
       )}
     >
@@ -102,9 +102,9 @@ function FileUpload({
         {...props}
       />
       {icon}
-      <span className="text-text-default">{title}</span>
+      <span className="text-gray-700">{title}</span>
       {description ? (
-        <span className="text-text-info">{description}</span>
+        <span className="text-sm text-gray-400">{description}</span>
       ) : null}
     </label>
   );
@@ -133,32 +133,32 @@ function FileUploadItem({
     <div
       data-slot="file-upload-item"
       className={cn(
-        'flex w-full flex-col gap-2.5 rounded-[8px] border bg-white px-4 py-2.5',
-        isError ? 'border-system-alert' : 'border-gray-400',
+        'flex w-full flex-col gap-2.5 rounded-md border bg-white px-4 py-2.5 text-sm',
+        isError ? 'border-system-alert' : 'border-gray-200',
         className
       )}
     >
       <div className="flex items-center justify-between gap-4">
-        <span className="min-w-0 truncate text-text-default">{label}</span>
+        <span className="min-w-0 truncate text-gray-700">{label}</span>
         <button
           type="button"
           onClick={onRemove}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-text-default"
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-gray-600"
         >
           삭제
           <Image
             src="/icons/x.svg"
             alt="삭제 버튼"
-            width={20}
-            height={20}
+            width={16}
+            height={16}
             aria-hidden
-            className="size-5"
+            className="size-4"
           />
         </button>
       </div>
       {isError && errorMessage ? (
         <>
-          <div className="h-px bg-gray-400" />
+          <div className="h-px bg-gray-200" />
           <p className="flex items-start gap-1 text-system-alert">
             <span
               aria-hidden

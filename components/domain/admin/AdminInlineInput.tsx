@@ -9,7 +9,7 @@ function AdminInlineInput({ className, type = 'text', ...props }: ComponentProps
       data-slot="admin-inline-input"
       type={type}
       className={cn(
-        'h-7.25 w-28.75 rounded border border-gray-200 px-1.75 text-[11px] outline-none focus-visible:border-primary/60',
+        'h-7.75 w-35 rounded border border-gray-200 px-2.25 text-sm outline-none focus-visible:border-primary/60',
         className
       )}
       {...props}

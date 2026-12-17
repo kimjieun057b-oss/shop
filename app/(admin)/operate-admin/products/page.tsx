@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import categoriesData from '@/data/categories.json';
 import productsData from '@/data/products.json';
 
 import { ProductsPageClient } from './_components/ProductsPageClient';
@@ -36,13 +37,11 @@ export default function ProductsPage() {
     optionCount: product.options.length,
   }));
 
-  const categories: CategoryOption[] = Array.from(
-    new Map(
-      products.map((product) => [product.categoryId, product.categoryName])
-    ).entries()
-  )
-    .sort(([a], [b]) => a - b)
-    .map(([id, name]) => ({ id, name }));
+  // 카테고리관리(/operate-admin/products/categories)에서 등록한 카테고리 기준.
+  // 숨김 처리된 카테고리도 기존 상품을 필터링할 수 있어야 하므로 전체를 노출 순서로 보여준다.
+  const categories: CategoryOption[] = [...categoriesData]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((category) => ({ id: category.id, name: category.name }));
 
   return <ProductsPageClient products={products} categories={categories} />;
 }

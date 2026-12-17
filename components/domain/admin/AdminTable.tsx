@@ -27,7 +27,7 @@ function AdminTableHead({ className, ...props }: ComponentProps<'thead'>) {
 }
 
 const adminTableHeadCellVariants = cva(
-  'border-b border-gray-200 bg-gray-50 text-left text-[11px] font-medium text-gray-400',
+  'border-b border-gray-200 bg-gray-50 text-left text-sm font-medium text-gray-400',
   {
     variants: {
       density: {
@@ -67,7 +67,7 @@ function AdminTableRow({ className, ...props }: ComponentProps<'tr'>) {
 }
 
 const adminTableCellVariants = cva(
-  'border-b border-gray-100 text-[12px] text-gray-700',
+  'border-b border-gray-100 text-sm text-gray-700',
   {
     variants: {
       density: {

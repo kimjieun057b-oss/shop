@@ -11,7 +11,7 @@ function AdminEmptyState({ children, className }: AdminEmptyStateProps) {
   return (
     <div
       data-slot="admin-empty-state"
-      className={cn('px-3.75 py-11.25 text-center text-[12px] text-gray-400', className)}
+      className={cn('px-3.75 py-11.25 text-center text-sm text-gray-400', className)}
     >
       {children}
     </div>

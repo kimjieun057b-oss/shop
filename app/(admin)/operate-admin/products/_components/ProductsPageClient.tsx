@@ -17,7 +17,6 @@ import {
   AdminSelect,
   AdminSummaryCard,
   AdminTable,
-  AdminTableActionButton,
   AdminTableBody,
   AdminTableCell,
   AdminTableHead,
@@ -27,11 +26,11 @@ import {
   ProductNameCell,
   StatusBadge,
   adminTableAmountClassName,
+  adminTableActionButtonVariants,
   type StatusBadgeTone,
 } from '@/components/domain/admin';
 import { cn } from '@/lib/utils';
 
-import { useAdminToastContext } from '../../_components/admin-toast-context';
 import { PRODUCTS_PATH } from '../../_components/nav-config';
 import { GENDER_LABEL, STATUS_LABEL } from './constants';
 import type { CategoryOption, ProductGender, ProductListItem, ProductStatus } from './types';
@@ -58,8 +57,6 @@ function formatPrice(value: number) {
 }
 
 function ProductsPageClient({ products, categories }: ProductsPageClientProps) {
-  const { showToast } = useAdminToastContext();
-
   const [keyword, setKeyword] = useState('');
   const [categoryId, setCategoryId] = useState<number | 'all'>('all');
   const [gender, setGender] = useState<ProductGender | 'all'>('all'); // INDUSTRY-SPECIFIC
@@ -207,21 +204,21 @@ function ProductsPageClient({ products, categories }: ProductsPageClientProps) {
             <AdminTable>
               <AdminTableHead>
                 <AdminTableRow>
-                  <AdminTableHeadCell className="w-[30%]">상품명</AdminTableHeadCell>
-                  <AdminTableHeadCell>카테고리</AdminTableHeadCell>
+                  <AdminTableHeadCell density="comfortable" className="w-[30%]">상품명</AdminTableHeadCell>
+                  <AdminTableHeadCell density="comfortable">카테고리</AdminTableHeadCell>
                   {/* INDUSTRY-SPECIFIC */}
-                  <AdminTableHeadCell>성별</AdminTableHeadCell>
-                  <AdminTableHeadCell>판매가</AdminTableHeadCell>
-                  <AdminTableHeadCell>재고</AdminTableHeadCell>
-                  <AdminTableHeadCell>진열 상태</AdminTableHeadCell>
-                  <AdminTableHeadCell>등록일</AdminTableHeadCell>
-                  <AdminTableHeadCell>관리</AdminTableHeadCell>
+                  <AdminTableHeadCell density="comfortable">성별</AdminTableHeadCell>
+                  <AdminTableHeadCell density="comfortable">판매가</AdminTableHeadCell>
+                  <AdminTableHeadCell density="comfortable">재고</AdminTableHeadCell>
+                  <AdminTableHeadCell density="comfortable">진열 상태</AdminTableHeadCell>
+                  <AdminTableHeadCell density="comfortable">등록일</AdminTableHeadCell>
+                  <AdminTableHeadCell density="comfortable">관리</AdminTableHeadCell>
                 </AdminTableRow>
               </AdminTableHead>
               <AdminTableBody>
                 {paged.map((product) => (
                   <AdminTableRow key={product.id}>
-                    <AdminTableCell>
+                    <AdminTableCell density="comfortable">
                       <ProductNameCell
                         thumbnail={
                           // eslint-disable-next-line @next/next/no-img-element
@@ -235,20 +232,20 @@ function ProductsPageClient({ products, categories }: ProductsPageClientProps) {
                           <span className="flex flex-col">
                             <span>{product.name}</span>
                             {/* INDUSTRY-SPECIFIC: brand 표시. 업종에 따라 author 등 다른 필드로 교체 */}
-                            <span className="text-[11px] font-normal text-gray-400">
+                            <span className="text-sm font-normal text-gray-400">
                               {product.brand} · {product.sku}
                             </span>
                           </span>
                         }
                       />
                     </AdminTableCell>
-                    <AdminTableCell>{product.categoryName}</AdminTableCell>
+                    <AdminTableCell density="comfortable">{product.categoryName}</AdminTableCell>
                     {/* INDUSTRY-SPECIFIC */}
-                    <AdminTableCell>{GENDER_LABEL[product.gender]}</AdminTableCell>
-                    <AdminTableCell className={adminTableAmountClassName}>
+                    <AdminTableCell density="comfortable">{GENDER_LABEL[product.gender]}</AdminTableCell>
+                    <AdminTableCell density="comfortable" className={adminTableAmountClassName}>
                       {product.discountPrice != null ? (
                         <span className="flex flex-col">
-                          <span className="text-[11px] font-normal text-gray-400 line-through">
+                          <span className="text-sm font-normal text-gray-400 line-through">
                             {formatPrice(product.price)}
                           </span>
                           <span>
@@ -263,6 +260,7 @@ function ProductsPageClient({ products, categories }: ProductsPageClientProps) {
                       )}
                     </AdminTableCell>
                     <AdminTableCell
+                      density="comfortable"
                       className={cn(
                         product.stock < LOW_STOCK_THRESHOLD
                           ? 'font-semibold text-system-alert'
@@ -271,20 +269,19 @@ function ProductsPageClient({ products, categories }: ProductsPageClientProps) {
                     >
                       {product.stock.toLocaleString('ko-KR')}개
                     </AdminTableCell>
-                    <AdminTableCell>
+                    <AdminTableCell density="comfortable">
                       <StatusBadge tone={STATUS_TONE[product.status]}>
                         {STATUS_LABEL[product.status]}
                       </StatusBadge>
                     </AdminTableCell>
-                    <AdminTableCell>{product.createdAt}</AdminTableCell>
-                    <AdminTableCell>
-                      <AdminTableActionButton
-                        onClick={() =>
-                          showToast('상품 상세/수정 화면은 다음 단계에서 제공됩니다.')
-                        }
+                    <AdminTableCell density="comfortable">{product.createdAt}</AdminTableCell>
+                    <AdminTableCell density="comfortable">
+                      <Link
+                        href={`${PRODUCTS_PATH}/${product.id}/edit`}
+                        className={adminTableActionButtonVariants({})}
                       >
                         수정
-                      </AdminTableActionButton>
+                      </Link>
                     </AdminTableCell>
                   </AdminTableRow>
                 ))}
@@ -295,7 +292,7 @@ function ProductsPageClient({ products, categories }: ProductsPageClientProps) {
         <AdminPagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
       </AdminPanel>
 
-      <div className="mt-5 text-right text-[11px] text-gray-400">
+      <div className="mt-5 text-right text-sm text-gray-400">
         ※ data/products.json 기준 상품 데이터이며, 실제 연동 전 UI 확인용입니다.
       </div>
     </>

@@ -37,7 +37,7 @@ function AdminPanelMoreLink({ className, ...props }: ComponentProps<'a'>) {
   return (
     <a
       data-slot="admin-panel-more-link"
-      className={cn('text-xs text-primary no-underline', className)}
+      className={cn('text-sm text-primary no-underline', className)}
       {...props}
     />
   );

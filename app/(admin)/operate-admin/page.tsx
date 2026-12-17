@@ -220,7 +220,7 @@ export default function OperateAdminDashboardPage() {
         <AdminPanel>
           <AdminPanelHeader
             title="운영 현황"
-            rightSlot={<span className="text-[11px] text-gray-400">확인 필요 업무</span>}
+            rightSlot={<span className="text-sm text-gray-400">확인 필요 업무</span>}
           />
           <OperationStatusList>
             <OperationStatusItem icon="▱" label="배송 준비" count="8건" href={SHIPPING_PATH} />
@@ -284,7 +284,7 @@ export default function OperateAdminDashboardPage() {
         </AdminPanelBody>
       </AdminPanel>
 
-      <div className="mt-5 text-right text-[11px] text-gray-400">
+      <div className="mt-5 text-right text-sm text-gray-400">
         ※ 화면 내 주문·매출·상품 정보는 UI 확인을 위한 예시 데이터입니다.
       </div>
     </>

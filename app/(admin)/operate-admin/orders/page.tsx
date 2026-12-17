@@ -1,9 +1,17 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CheckBox } from '@/components/common/CheckBox';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+} from '@/components/common/Dialog';
 import {
   AdminEmptyState,
   AdminFilterTab,
@@ -33,6 +41,13 @@ import { useAdminToastContext } from '../_components/admin-toast-context';
 
 type OrderStatus = '결제완료' | '배송준비' | '배송중' | '배송완료' | '취소요청' | '환불완료';
 
+type OrderItem = {
+  name: string;
+  option: string;
+  quantity: number;
+  price: number;
+};
+
 type OrderRow = {
   no: string;
   name: string;
@@ -41,18 +56,122 @@ type OrderRow = {
   product: string;
   amount: string;
   status: OrderStatus;
+  paymentMethod: string;
+  recipient: {
+    name: string;
+    phone: string;
+    address: string;
+  };
+  items: OrderItem[];
 };
 
-// 참고 HTML(shop-admin-dashboard-with-orders-shipping.html)의 orderRows를 그대로 옮긴 값.
-const ORDER_ROWS: OrderRow[] = [
-  { no: '20261209-00018', name: '김지현', phone: '010-****-1234', date: '2026.12.09 14:32', product: '베이직 라운드 니트 외 1건', amount: '₩79,000', status: '결제완료' },
-  { no: '20261209-00017', name: '이수민', phone: '010-****-2345', date: '2026.12.09 13:50', product: '데일리 숄더백', amount: '₩129,000', status: '배송준비' },
-  { no: '20261209-00016', name: '박지훈', phone: '010-****-3456', date: '2026.12.09 13:24', product: '컴포트 스니커즈', amount: '₩59,000', status: '배송중' },
-  { no: '20261209-00015', name: '최서연', phone: '010-****-4567', date: '2026.12.09 12:17', product: '베이직 라운드 니트', amount: '₩89,000', status: '배송완료' },
-  { no: '20261208-00014', name: '정민서', phone: '010-****-5678', date: '2026.12.08 18:41', product: '데일리 숄더백 외 1건', amount: '₩158,000', status: '취소요청' },
-  { no: '20261208-00013', name: '한도윤', phone: '010-****-6789', date: '2026.12.08 16:02', product: '컴포트 스니커즈', amount: '₩89,000', status: '환불완료' },
-  { no: '20261208-00012', name: '윤서아', phone: '010-****-7890', date: '2026.12.08 11:20', product: '베이직 라운드 니트', amount: '₩49,000', status: '결제완료' },
+// 참고 HTML(shop-admin-dashboard-with-orders-shipping.html)의 orderRows를 그대로 옮기고,
+// 상세보기 화면에 필요한 주문자/결제/상품 상세 정보를 덧붙인 값.
+const ORDER_ROWS_INITIAL: OrderRow[] = [
+  {
+    no: '20261209-00018',
+    name: '김지현',
+    phone: '010-****-1234',
+    date: '2026.12.09 14:32',
+    product: '베이직 라운드 니트 외 1건',
+    amount: '₩79,000',
+    status: '결제완료',
+    paymentMethod: '신용카드(토스페이먼츠)',
+    recipient: { name: '김지현', phone: '010-****-1234', address: '서울특별시 강남구 테헤란로 123, 4층' },
+    items: [
+      { name: '베이직 라운드 니트', option: '아이보리 / L', quantity: 1, price: 49000 },
+      { name: '울 비니', option: '블랙 / Free', quantity: 1, price: 30000 },
+    ],
+  },
+  {
+    no: '20261209-00017',
+    name: '이수민',
+    phone: '010-****-2345',
+    date: '2026.12.09 13:50',
+    product: '데일리 숄더백',
+    amount: '₩129,000',
+    status: '배송준비',
+    paymentMethod: '카카오페이(토스페이먼츠)',
+    recipient: { name: '이수민', phone: '010-****-2345', address: '경기도 성남시 분당구 판교역로 235' },
+    items: [{ name: '데일리 숄더백', option: '카멜 / Free', quantity: 1, price: 129000 }],
+  },
+  {
+    no: '20261209-00016',
+    name: '박지훈',
+    phone: '010-****-3456',
+    date: '2026.12.09 13:24',
+    product: '컴포트 스니커즈',
+    amount: '₩59,000',
+    status: '배송중',
+    paymentMethod: '신용카드(토스페이먼츠)',
+    recipient: { name: '박지훈', phone: '010-****-3456', address: '서울특별시 마포구 월드컵북로 400' },
+    items: [{ name: '컴포트 스니커즈', option: '화이트 / 250', quantity: 1, price: 59000 }],
+  },
+  {
+    no: '20261209-00015',
+    name: '최서연',
+    phone: '010-****-4567',
+    date: '2026.12.09 12:17',
+    product: '베이직 라운드 니트',
+    amount: '₩89,000',
+    status: '배송완료',
+    paymentMethod: '네이버페이(토스페이먼츠)',
+    recipient: { name: '최서연', phone: '010-****-4567', address: '인천광역시 연수구 센트럴로 101' },
+    items: [{ name: '베이직 라운드 니트', option: '네이비 / M', quantity: 1, price: 89000 }],
+  },
+  {
+    no: '20261208-00014',
+    name: '정민서',
+    phone: '010-****-5678',
+    date: '2026.12.08 18:41',
+    product: '데일리 숄더백 외 1건',
+    amount: '₩158,000',
+    status: '취소요청',
+    paymentMethod: '신용카드(토스페이먼츠)',
+    recipient: { name: '정민서', phone: '010-****-5678', address: '부산광역시 해운대구 센텀중앙로 55' },
+    items: [
+      { name: '데일리 숄더백', option: '카멜 / Free', quantity: 1, price: 129000 },
+      { name: '울 비니', option: '그레이 / Free', quantity: 1, price: 29000 },
+    ],
+  },
+  {
+    no: '20261208-00013',
+    name: '한도윤',
+    phone: '010-****-6789',
+    date: '2026.12.08 16:02',
+    product: '컴포트 스니커즈',
+    amount: '₩89,000',
+    status: '환불완료',
+    paymentMethod: '토스페이(토스페이먼츠)',
+    recipient: { name: '한도윤', phone: '010-****-6789', address: '대구광역시 수성구 동대구로 88' },
+    items: [{ name: '컴포트 스니커즈', option: '블랙 / 260', quantity: 1, price: 89000 }],
+  },
+  {
+    no: '20261208-00012',
+    name: '윤서아',
+    phone: '010-****-7890',
+    date: '2026.12.08 11:20',
+    product: '베이직 라운드 니트',
+    amount: '₩49,000',
+    status: '결제완료',
+    paymentMethod: '신용카드(토스페이먼츠)',
+    recipient: { name: '윤서아', phone: '010-****-7890', address: '서울특별시 송파구 올림픽로 240' },
+    items: [{ name: '베이직 라운드 니트', option: '네이비 / M', quantity: 1, price: 49000 }],
+  },
 ];
+
+const ORDER_STATUS_OPTIONS: OrderStatus[] = [
+  '결제완료',
+  '배송준비',
+  '배송중',
+  '배송완료',
+  '취소요청',
+  '환불완료',
+];
+
+function formatPrice(value: number) {
+  return `₩${value.toLocaleString('ko-KR')}`;
+}
 
 // 참고 HTML의 statusClass(): 결제완료/배송완료/환불완료 → s-paid(success)
 const ORDER_STATUS_TONE: Record<OrderStatus, StatusBadgeTone> = {
@@ -78,19 +197,29 @@ const PAGE_SIZE = 5;
 
 export default function OrdersPage() {
   const { showToast } = useAdminToastContext();
-  const [statusFilter, setStatusFilter] = useState<'전체' | OrderStatus>('전체');
+  const searchParams = useSearchParams();
+  const [orders, setOrders] = useState<OrderRow[]>(ORDER_ROWS_INITIAL);
+  const [statusFilter, setStatusFilter] = useState<'전체' | OrderStatus>(() => {
+    const statusParam = searchParams.get('status');
+    return ORDER_FILTER_TABS.includes(statusParam as (typeof ORDER_FILTER_TABS)[number])
+      ? (statusParam as '전체' | OrderStatus)
+      : '전체';
+  });
   const [keyword, setKeyword] = useState('');
   const [page, setPage] = useState(1);
 
+  const [detailOrderNo, setDetailOrderNo] = useState<string | null>(null);
+  const [pendingStatus, setPendingStatus] = useState<OrderStatus>('결제완료');
+
   const filteredOrders = useMemo(() => {
     const kw = keyword.trim().toLowerCase();
-    return ORDER_ROWS.filter((order) => {
+    return orders.filter((order) => {
       const matchesStatus = statusFilter === '전체' || order.status === statusFilter;
       const matchesKeyword =
         kw.length === 0 || `${order.no} ${order.name} ${order.product}`.toLowerCase().includes(kw);
       return matchesStatus && matchesKeyword;
     });
-  }, [statusFilter, keyword]);
+  }, [orders, statusFilter, keyword]);
 
   const totalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -99,10 +228,38 @@ export default function OrdersPage() {
     currentPage * PAGE_SIZE
   );
 
+  const detailOrder = orders.find((order) => order.no === detailOrderNo) ?? null;
+
   const handleFilterChange = (status: '전체' | OrderStatus) => {
     setStatusFilter(status);
     setPage(1);
   };
+
+  function openDetail(order: OrderRow) {
+    setDetailOrderNo(order.no);
+    setPendingStatus(order.status);
+  }
+
+  function closeDetail() {
+    setDetailOrderNo(null);
+  }
+
+  function handleStatusSave() {
+    if (!detailOrder) return;
+
+    if (pendingStatus === detailOrder.status) {
+      closeDetail();
+      return;
+    }
+
+    setOrders((prev) =>
+      prev.map((order) =>
+        order.no === detailOrder.no ? { ...order, status: pendingStatus } : order
+      )
+    );
+    showToast(`주문번호 ${detailOrder.no}의 상태가 '${pendingStatus}'(으)로 변경되었습니다.`);
+    closeDetail();
+  }
 
   return (
     <>
@@ -198,7 +355,7 @@ export default function OrdersPage() {
                   </AdminTableCell>
                   <AdminTableCell density="comfortable">
                     {order.name}
-                    <div className="mt-1 text-[10px] text-gray-400">{order.phone}</div>
+                    <div className="mt-1 text-sm text-gray-400">{order.phone}</div>
                   </AdminTableCell>
                   <AdminTableCell density="comfortable">{order.product}</AdminTableCell>
                   <AdminTableCell density="comfortable">{order.date}</AdminTableCell>
@@ -209,9 +366,7 @@ export default function OrdersPage() {
                     <StatusBadge tone={ORDER_STATUS_TONE[order.status]}>{order.status}</StatusBadge>
                   </AdminTableCell>
                   <AdminTableCell density="comfortable">
-                    <AdminTableActionButton
-                      onClick={() => showToast(`주문번호 ${order.no} 상세 정보 데모입니다.`)}
-                    >
+                    <AdminTableActionButton onClick={() => openDetail(order)}>
                       상세보기
                     </AdminTableActionButton>
                   </AdminTableCell>
@@ -229,9 +384,113 @@ export default function OrdersPage() {
         <AdminPagination page={currentPage} totalPages={totalPages} onPageChange={setPage} />
       </AdminPanel>
 
-      <div className="mt-5 text-right text-[11px] text-gray-400">
+      <div className="mt-5 text-right text-sm text-gray-400">
         ※ 주문 및 결제 정보는 화면 확인을 위한 예시 데이터입니다.
       </div>
+
+      <Dialog
+        open={detailOrder != null}
+        onOpenChange={(open) => {
+          if (!open) closeDetail();
+        }}
+      >
+        <DialogContent className="w-full max-w-130">
+          {detailOrder != null && (
+            <>
+              <DialogHeader title="주문 상세정보" description={detailOrder.no} />
+              <DialogBody>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3.5 text-sm">
+                  <div>
+                    <dt className="mb-1 text-sm text-gray-400">주문자</dt>
+                    <dd className="text-gray-800">
+                      {detailOrder.name}
+                      <span className="ml-1.5 text-gray-400">{detailOrder.phone}</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="mb-1 text-sm text-gray-400">주문일시</dt>
+                    <dd className="text-gray-800">{detailOrder.date}</dd>
+                  </div>
+                  <div>
+                    <dt className="mb-1 text-sm text-gray-400">결제수단</dt>
+                    <dd className="text-gray-800">{detailOrder.paymentMethod}</dd>
+                  </div>
+                  <div>
+                    <dt className="mb-1 text-sm text-gray-400">주문상태</dt>
+                    <dd>
+                      <StatusBadge tone={ORDER_STATUS_TONE[detailOrder.status]}>
+                        {detailOrder.status}
+                      </StatusBadge>
+                    </dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="mb-1 text-sm text-gray-400">배송지</dt>
+                    <dd className="text-gray-800">
+                      {detailOrder.recipient.name} · {detailOrder.recipient.phone}
+                      <br />
+                      {detailOrder.recipient.address}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="mt-4.5 border-t border-gray-100 pt-4">
+                  <p className="mb-2.5 text-sm text-gray-400">주문 상품</p>
+                  <div className="flex flex-col gap-2.5">
+                    {detailOrder.items.map((item, index) => (
+                      <div
+                        key={`${detailOrder.no}-${index}`}
+                        className="flex items-center justify-between gap-3 text-sm"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="text-gray-800">{item.name}</span>
+                          <span className="ml-1.5 text-gray-400">
+                            {item.option} · {item.quantity}개
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-medium text-gray-800">
+                          {formatPrice(item.price * item.quantity)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-3 text-sm font-semibold text-gray-900">
+                    <span>총 결제금액</span>
+                    <span>
+                      {formatPrice(
+                        detailOrder.items.reduce(
+                          (sum, item) => sum + item.price * item.quantity,
+                          0
+                        )
+                      )}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-4.5 flex items-center justify-between rounded-md border border-gray-200 bg-gray-50 px-3.75 py-3">
+                  <span className="text-sm font-medium text-gray-700">주문 상태 변경</span>
+                  <AdminSelect
+                    aria-label="주문 상태 변경"
+                    value={pendingStatus}
+                    onChange={(event) => setPendingStatus(event.target.value as OrderStatus)}
+                  >
+                    {ORDER_STATUS_OPTIONS.map((status) => (
+                      <option key={status} value={status}>
+                        {status}
+                      </option>
+                    ))}
+                  </AdminSelect>
+                </div>
+              </DialogBody>
+              <DialogFooter>
+                <Button variant="outline" onClick={closeDetail}>
+                  닫기
+                </Button>
+                <Button onClick={handleStatusSave}>변경 저장</Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

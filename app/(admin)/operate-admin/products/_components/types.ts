@@ -52,5 +52,7 @@ export type ProductFormValues = {
   isNew: boolean;
   isBest: boolean;
   thumbnailFileName: string;
+  // 수정 화면 진입 시 기존 등록 이미지를 보여주기 위한 값. 새 파일을 올리면 thumbnailFileName이 채워지며 우선 표시된다.
+  thumbnailPreviewUrl?: string;
   options: ProductOptionDraft[];
 };

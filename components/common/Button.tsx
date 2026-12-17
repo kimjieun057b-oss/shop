@@ -7,32 +7,24 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex cursor-pointer items-center justify-center font-bold whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_img]:pointer-events-none [&_img]:shrink-0',
+  'inline-flex cursor-pointer items-center justify-center rounded-md font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:pointer-events-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_img]:pointer-events-none [&_img]:shrink-0',
   {
     variants: {
       variant: {
         primary:
-          'bg-primary [color:var(--color-gray-50)] disabled:bg-gray-200 disabled:[color:var(--color-gray-500)]',
+          'border border-gray-800 bg-gray-800 text-white hover:bg-gray-900 disabled:border-gray-200 disabled:bg-gray-200 disabled:text-gray-500',
         secondary:
-          'bg-white [color:var(--color-primary)] border border-primary disabled:bg-gray-100 disabled:[color:var(--color-gray-500)] disabled:border-gray-300',
+          'border border-primary bg-white text-primary hover:bg-primary/5 disabled:border-gray-300 disabled:bg-gray-100 disabled:text-gray-500',
         outline:
-          'bg-white [color:var(--color-gray-900)] border border-gray-400 hover:border-gray-600 active:bg-gray-300 active:border-gray-600 disabled:bg-gray-200 disabled:[color:var(--color-gray-500)] disabled:border-gray-300',
+          'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 active:bg-gray-100 disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-500',
       },
       size: {
-        giant: 'gap-3 rounded-[12px] px-5 py-3 [&_svg]:size-6 [&_img]:size-6',
-        large: 'gap-2 rounded-[12px] p-3 [&_svg]:size-6 [&_img]:size-6',
-        medium:
-          'gap-1.5 rounded-[10px] px-4 py-2.5 [&_svg]:size-5 [&_img]:size-5',
-        small:
-          'gap-1.5 rounded-[8px] px-2 py-1.5 [&_svg]:size-4 [&_img]:size-4',
+        giant: 'gap-2.5 px-6 py-3.25 text-sm [&_svg]:size-5 [&_img]:size-5',
+        large: 'gap-2 px-5 py-2.75 text-sm [&_svg]:size-4.5 [&_img]:size-4.5',
+        medium: 'gap-1.5 px-4 py-2 text-sm [&_svg]:size-4 [&_img]:size-4',
+        small: 'gap-1.25 px-3 py-1.5 text-sm [&_svg]:size-3.5 [&_img]:size-3.5',
       },
     },
-    compoundVariants: [
-      { variant: 'outline', size: 'giant', class: 'hover:bg-gray-200' },
-      { variant: 'outline', size: 'large', class: 'hover:bg-gray-200' },
-      { variant: 'outline', size: 'medium', class: 'hover:bg-gray-100' },
-      { variant: 'outline', size: 'small', class: 'hover:bg-gray-100' },
-    ],
     defaultVariants: {
       variant: 'primary',
       size: 'large',

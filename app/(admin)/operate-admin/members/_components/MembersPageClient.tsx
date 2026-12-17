@@ -246,7 +246,7 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
                     <AdminTableCell density="comfortable">
                       <span className="flex flex-col">
                         <span className="font-medium text-gray-800">{member.name}</span>
-                        <span className="text-[11px] text-gray-400">{member.email}</span>
+                        <span className="text-sm text-gray-400">{member.email}</span>
                       </span>
                     </AdminTableCell>
                     <AdminTableCell density="comfortable">{member.phone}</AdminTableCell>
@@ -256,7 +256,7 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
                         <span className="font-semibold text-gray-800">
                           {formatPrice(member.totalSpent)}
                         </span>
-                        <span className="text-[11px] text-gray-400">{member.orderCount}건</span>
+                        <span className="text-sm text-gray-400">{member.orderCount}건</span>
                       </span>
                     </AdminTableCell>
                     <AdminTableCell density="comfortable" className="text-gray-500">
@@ -279,7 +279,7 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
         <AdminPagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
       </AdminPanel>
 
-      <div className="mt-5 text-right text-[11px] text-gray-400">
+      <div className="mt-5 text-right text-sm text-gray-400">
         ※ data/members.json 기준 예시 데이터이며, 실제 연동 전 UI 확인용입니다.
       </div>
 
@@ -294,35 +294,35 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
             <>
               <DialogHeader title="회원 상세 정보" description={detailMember.email} />
               <DialogBody>
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-3.5 text-[12px]">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3.5 text-sm">
                   <div>
-                    <dt className="mb-1 text-[11px] text-gray-400">이름</dt>
+                    <dt className="mb-1 text-sm text-gray-400">이름</dt>
                     <dd className="text-gray-800">{detailMember.name}</dd>
                   </div>
                   <div>
-                    <dt className="mb-1 text-[11px] text-gray-400">휴대폰</dt>
+                    <dt className="mb-1 text-sm text-gray-400">휴대폰</dt>
                     <dd className="text-gray-800">{detailMember.phone}</dd>
                   </div>
                   <div>
-                    <dt className="mb-1 text-[11px] text-gray-400">가입일</dt>
+                    <dt className="mb-1 text-sm text-gray-400">가입일</dt>
                     <dd className="text-gray-800">{detailMember.createdAt}</dd>
                   </div>
                   <div>
-                    <dt className="mb-1 text-[11px] text-gray-400">최근 로그인</dt>
+                    <dt className="mb-1 text-sm text-gray-400">최근 로그인</dt>
                     <dd className="text-gray-800">{detailMember.lastLoginAt}</dd>
                   </div>
                   <div>
-                    <dt className="mb-1 text-[11px] text-gray-400">주문 수</dt>
+                    <dt className="mb-1 text-sm text-gray-400">주문 수</dt>
                     <dd className="text-gray-800">{detailMember.orderCount}건</dd>
                   </div>
                   <div>
-                    <dt className="mb-1 text-[11px] text-gray-400">총 구매액</dt>
+                    <dt className="mb-1 text-sm text-gray-400">총 구매액</dt>
                     <dd className="font-semibold text-gray-800">
                       {formatPrice(detailMember.totalSpent)}
                     </dd>
                   </div>
                   <div className="col-span-2">
-                    <dt className="mb-1 text-[11px] text-gray-400">기본 배송지</dt>
+                    <dt className="mb-1 text-sm text-gray-400">기본 배송지</dt>
                     <dd className="text-gray-800">
                       {detailMember.defaultAddress.recipient} · {detailMember.defaultAddress.phone}
                       <br />
@@ -332,7 +332,7 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
                 </dl>
 
                 <div className="mt-5 flex items-center justify-between rounded-md border border-gray-200 bg-gray-50 px-3.75 py-3">
-                  <span className="text-[12px] font-medium text-gray-700">회원 상태 변경</span>
+                  <span className="text-sm font-medium text-gray-700">회원 상태 변경</span>
                   <AdminSelect
                     aria-label="회원 상태 변경"
                     value={pendingStatus}

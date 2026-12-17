@@ -33,6 +33,9 @@
   --color-system-information: #7860c8;
   --color-system-warning: #d88932;
 
+  /* Admin Sidebar — 어드민 사이드바 전용 다크 배경(요청에 따라 #222 고정) */
+  --color-sidebar: #222222;
+
   /* Layout — docs/DESIGN_SYSTEM.md 4장 기준(콘텐츠 영역 max-width) */
   --width-app-canvas: 1440px;
   --min-width-app-canvas: var(--width-app-canvas);

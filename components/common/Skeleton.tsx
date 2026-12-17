@@ -5,7 +5,7 @@ interface SkeletonProps {
 export default function Skeleton ({className} : SkeletonProps) {
     return (
         <section
-            className={`${className} my-3 mx-0 bg-gray-200/60 animate-pulse speed-faster flex flex-col justify-between p-6`}>
+            className={`${className} my-3 mx-0 rounded-md bg-gray-100 animate-pulse flex flex-col justify-between p-6`}>
         </section>
     )
 }

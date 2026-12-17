@@ -25,7 +25,7 @@ function AdminFilterTab({ active, className, ...props }: AdminFilterTabProps) {
       aria-selected={active}
       data-slot="admin-filter-tab"
       className={cn(
-        'rounded border border-gray-200 bg-white px-2.75 py-1.75 text-[11px] text-gray-500',
+        'rounded border border-gray-200 bg-white px-2.75 py-1.75 text-sm text-gray-500',
         active && 'border-primary/30 bg-primary/10 font-semibold text-primary',
         className
       )}

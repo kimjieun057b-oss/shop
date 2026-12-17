@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import productsData from '@/data/products.json';
+import categoriesData from '@/data/categories.json';
 
 import { ProductForm } from '../_components/ProductForm';
 import type { CategoryOption } from '../_components/types';
@@ -10,11 +10,11 @@ export const metadata: Metadata = {
 };
 
 export default function ProductNewPage() {
-  const categories: CategoryOption[] = Array.from(
-    new Map(productsData.map((product) => [product.categoryId, product.categoryName])).entries()
-  )
-    .sort(([a], [b]) => a - b)
-    .map(([id, name]) => ({ id, name }));
+  // 신규 등록 시에는 카테고리관리에서 '사용' 상태인 카테고리만 선택지로 노출한다.
+  const categories: CategoryOption[] = categoriesData
+    .filter((category) => category.status === '사용')
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((category) => ({ id: category.id, name: category.name }));
 
-  return <ProductForm categories={categories} />;
+  return <ProductForm mode="create" categories={categories} />;
 }

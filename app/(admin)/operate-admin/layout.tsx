@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import type { ReactNode } from 'react';
 
 import { AdminShellClient } from './_components/AdminShellClient';
@@ -12,5 +13,11 @@ export default function OperateAdminLayout({
 }: {
   children: ReactNode;
 }) {
-  return <AdminShellClient>{children}</AdminShellClient>;
+  return (
+    // AdminShellClient가 useSearchParams()를 쓰므로(서브메뉴 쿼리스트링 매칭),
+    // 정적 프리렌더 시 CSR로 빠질 수 있도록 Suspense로 감싼다.
+    <Suspense fallback={null}>
+      <AdminShellClient>{children}</AdminShellClient>
+    </Suspense>
+  );
 }

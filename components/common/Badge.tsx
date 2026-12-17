@@ -6,14 +6,14 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-[8px] px-2 py-1 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&_img]:shrink-0 [&_svg]:shrink-0',
+  'inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded px-2 py-1 text-sm font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 [&_img]:shrink-0 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'bg-bg-light text-text-sub',
-        primary: 'border border-primary text-primary',
-        success: 'border border-system-success text-system-success',
-        warning: 'border border-system-warning text-system-warning',
+        default: 'bg-gray-100 text-gray-600',
+        primary: 'border border-primary/40 text-primary',
+        success: 'border border-system-success/40 text-system-success',
+        warning: 'border border-system-warning/40 text-system-warning',
       },
     },
     defaultVariants: {

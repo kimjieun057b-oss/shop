@@ -261,7 +261,7 @@ function CsPageClient({ inquiries: initialInquiries }: CsPageClientProps) {
                     <AdminTableCell density="comfortable">
                       <span className="flex flex-col">
                         <span className="font-medium text-gray-800">{inquiry.title}</span>
-                        <span className="line-clamp-1 text-[11px] text-gray-400">
+                        <span className="line-clamp-1 text-sm text-gray-400">
                           {inquiry.content}
                         </span>
                       </span>
@@ -269,7 +269,7 @@ function CsPageClient({ inquiries: initialInquiries }: CsPageClientProps) {
                     <AdminTableCell density="comfortable">
                       <span className="flex flex-col">
                         <span className="text-gray-700">{inquiry.memberName}</span>
-                        <span className="text-[11px] text-gray-400">{inquiry.memberEmail}</span>
+                        <span className="text-sm text-gray-400">{inquiry.memberEmail}</span>
                       </span>
                     </AdminTableCell>
                     <AdminTableCell
@@ -303,7 +303,7 @@ function CsPageClient({ inquiries: initialInquiries }: CsPageClientProps) {
         <AdminPagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
       </AdminPanel>
 
-      <div className="mt-5 text-right text-[11px] text-gray-400">
+      <div className="mt-5 text-right text-sm text-gray-400">
         ※ data/cs-inquiries.json 기준 예시 데이터이며, 실제 연동 전 UI 확인용입니다.
       </div>
 
@@ -321,7 +321,7 @@ function CsPageClient({ inquiries: initialInquiries }: CsPageClientProps) {
                 description={`${detailInquiry.memberName} · ${detailInquiry.memberEmail}`}
               />
               <DialogBody>
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-gray-400">
+                <div className="flex flex-wrap items-center gap-1.5 text-sm text-gray-400">
                   <StatusBadge tone={TYPE_TONE[detailInquiry.type]}>
                     {detailInquiry.type}
                   </StatusBadge>
@@ -334,14 +334,14 @@ function CsPageClient({ inquiries: initialInquiries }: CsPageClientProps) {
                   )}
                 </div>
 
-                <p className="mt-3.5 rounded-md border border-gray-200 bg-gray-50 p-3.5 text-[12px] leading-relaxed text-gray-700">
+                <p className="mt-3.5 rounded-md border border-gray-200 bg-gray-50 p-3.5 text-sm leading-relaxed text-gray-700">
                   {detailInquiry.content}
                 </p>
 
                 <div className="mt-5">
                   <label
                     htmlFor="cs-admin-reply"
-                    className="mb-1.5 block text-[12px] font-medium text-gray-700"
+                    className="mb-1.5 block text-sm font-medium text-gray-700"
                   >
                     관리자 답변
                   </label>
@@ -353,7 +353,7 @@ function CsPageClient({ inquiries: initialInquiries }: CsPageClientProps) {
                     rows={4}
                   />
                   {detailInquiry.repliedAt && (
-                    <div className="mt-1.5 text-[11px] text-gray-400">
+                    <div className="mt-1.5 text-sm text-gray-400">
                       최초 답변일: {detailInquiry.repliedAt}
                     </div>
                   )}

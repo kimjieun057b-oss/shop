@@ -28,7 +28,7 @@ function AdminPageHeader({
           {title}
         </h1>
         {description != null && (
-          <div className="text-[12px] text-gray-500">{description}</div>
+          <div className="text-sm text-gray-500">{description}</div>
         )}
       </div>
       {actions != null && (

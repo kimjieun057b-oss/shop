@@ -13,7 +13,7 @@ function AdminToast({ message, className }: AdminToastProps) {
       aria-live="polite"
       data-slot="admin-toast"
       className={cn(
-        'pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-md bg-gray-800 px-4 py-2.75 text-[12px] text-white opacity-0 transition-opacity duration-200',
+        'pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-md bg-gray-800 px-4 py-2.75 text-sm text-white opacity-0 transition-opacity duration-200',
         message != null && 'opacity-100',
         className
       )}

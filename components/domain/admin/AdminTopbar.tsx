@@ -21,7 +21,7 @@ function AdminTopbar({ breadcrumbs, rightSlot, className }: AdminTopbarProps) {
         className
       )}
     >
-      <nav aria-label="현재 위치" className="flex items-center text-[12px] text-gray-400">
+      <nav aria-label="현재 위치" className="flex items-center text-sm text-gray-400">
         {breadcrumbs.map((item, index) => {
           const isLast = index === breadcrumbs.length - 1;
           return (
@@ -35,7 +35,7 @@ function AdminTopbar({ breadcrumbs, rightSlot, className }: AdminTopbarProps) {
         })}
       </nav>
       {rightSlot != null && (
-        <div className="flex items-center gap-5 text-[12px] text-gray-600">
+        <div className="flex items-center gap-5 text-sm text-gray-600">
           {rightSlot}
         </div>
       )}

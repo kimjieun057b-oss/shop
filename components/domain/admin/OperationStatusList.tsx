@@ -39,11 +39,11 @@ function OperationStatusItem({
   const content = (
     <>
       {icon != null && (
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-gray-200 text-[15px] text-gray-600">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-gray-200 text-sm text-gray-600">
           {icon}
         </span>
       )}
-      <span className="text-[12px] text-gray-700">{label}</span>
+      <span className="text-sm text-gray-700">{label}</span>
       <strong className="ml-auto text-[17px] font-bold">{count}</strong>
       <span className="ml-1.25 text-gray-400">›</span>
     </>

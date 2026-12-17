@@ -44,8 +44,8 @@ const radioIndicatorVariants = cva(
 );
 
 const radioLabelClassName =
-  'text-gray-800 peer-data-checked:text-gray-900 peer-data-disabled:peer-data-checked:text-gray-800';
-const radioDescriptionClassName = 'text-gray-600';
+  'text-sm text-gray-700 peer-data-checked:text-gray-900 peer-data-disabled:peer-data-checked:text-gray-700';
+const radioDescriptionClassName = 'text-sm text-gray-400';
 
 type RadioGroupProps = RadioGroupPrimitive.Props &
   VariantProps<typeof radioControlVariants>;

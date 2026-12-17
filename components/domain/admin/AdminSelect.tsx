@@ -9,7 +9,7 @@ function AdminSelect({ className, ...props }: ComponentProps<'select'>) {
     <select
       data-slot="admin-select"
       className={cn(
-        'h-8.75 rounded border border-gray-300 bg-white px-2.5 text-[12px] text-gray-700 outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/20',
+        'h-8.75 rounded border border-gray-300 bg-white px-2.5 text-sm text-gray-700 outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/20',
         className
       )}
       {...props}

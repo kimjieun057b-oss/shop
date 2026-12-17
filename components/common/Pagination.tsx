@@ -47,11 +47,11 @@ export default function Pagination({
   };
 
   return (
-    <div className="flex items-center justify-center gap-1.5 mt-8 pc:gap-1 pc:mt-15">
+    <div className="mt-6 flex items-center justify-center gap-1.25 sm:mt-8">
       <button
         onClick={handlePrev}
         disabled={currentPage <= 1}
-        className="w-10 h-10 flex items-center justify-center rounded-lg text-base text-body hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        className="flex size-7.5 cursor-pointer items-center justify-center rounded text-sm text-gray-500 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
       >
         ‹
       </button>
@@ -60,10 +60,10 @@ export default function Pagination({
         <button
           key={page}
           onClick={() => handlePageClick(page)}
-          className={`w-10 h-10 flex items-center justify-center rounded-lg text-base font-medium transition-colors cursor-pointer ${
+          className={`flex size-7.5 cursor-pointer items-center justify-center rounded text-sm font-medium transition-colors ${
             currentPage === page
-              ? "bg-primary text-white"
-              : "text-body hover:bg-surface"
+              ? "bg-gray-800 text-white"
+              : "text-gray-500 hover:bg-gray-100"
           }`}
         >
           {page}
@@ -73,7 +73,7 @@ export default function Pagination({
       <button
         onClick={handleNext}
         disabled={currentPage >= pageCount}
-        className="w-10 h-10 flex items-center justify-center rounded-lg text-base text-body hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        className="flex size-7.5 cursor-pointer items-center justify-center rounded text-sm text-gray-500 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
       >
         ›
       </button>

@@ -28,7 +28,7 @@ function AdminPagination({ page, totalPages, onPageChange, className }: AdminPag
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
         aria-label="이전 페이지"
-        className="flex size-6.75 items-center justify-center rounded text-[11px] text-gray-500 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+        className="flex size-6.75 items-center justify-center rounded text-sm text-gray-500 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
       >
         ‹
       </button>
@@ -39,7 +39,7 @@ function AdminPagination({ page, totalPages, onPageChange, className }: AdminPag
           onClick={() => onPageChange(p)}
           aria-current={p === page || undefined}
           className={cn(
-            'flex size-6.75 items-center justify-center rounded text-[11px] text-gray-500 hover:bg-gray-100',
+            'flex size-6.75 items-center justify-center rounded text-sm text-gray-500 hover:bg-gray-100',
             p === page && 'bg-gray-800 text-white hover:bg-gray-800'
           )}
         >
@@ -51,7 +51,7 @@ function AdminPagination({ page, totalPages, onPageChange, className }: AdminPag
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
         aria-label="다음 페이지"
-        className="flex size-6.75 items-center justify-center rounded text-[11px] text-gray-500 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+        className="flex size-6.75 items-center justify-center rounded text-sm text-gray-500 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
       >
         ›
       </button>

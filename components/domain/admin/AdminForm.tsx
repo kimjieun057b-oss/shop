@@ -24,9 +24,9 @@ function AdminFormSection({
       className={cn('mb-4 rounded-md border border-gray-200 bg-white', className)}
     >
       <div className="flex flex-col gap-0.5 border-b border-gray-200 px-4.5 py-3.75">
-        <h2 className="text-[14px] font-bold tracking-tight text-gray-900">{title}</h2>
+        <h2 className="text-sm font-bold tracking-tight text-gray-900">{title}</h2>
         {description != null && (
-          <p className="text-[11px] text-gray-400">{description}</p>
+          <p className="text-sm text-gray-400">{description}</p>
         )}
       </div>
       <div className="p-4.5">{children}</div>
@@ -74,12 +74,12 @@ function AdminFormField({
       data-slot="admin-form-field"
       className={cn('flex flex-col gap-1.5', className)}
     >
-      <span className="text-[12px] font-medium text-gray-700">
+      <span className="text-sm font-medium text-gray-700">
         {label}
         {required && <span className="ml-1 text-system-alert">*</span>}
       </span>
       {children}
-      {hint != null && <span className="text-[11px] text-gray-400">{hint}</span>}
+      {hint != null && <span className="text-sm text-gray-400">{hint}</span>}
     </label>
   );
 }

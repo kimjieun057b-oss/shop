@@ -26,7 +26,7 @@ function DropdownTrigger({
     <SelectPrimitive.Trigger
       data-slot="dropdown-trigger"
       className={cn(
-        'group/dropdown flex h-12 w-50 items-center justify-between gap-2 rounded-md border border-border-default bg-bg-default px-4 py-3 [color:var(--color-text-default)] outline-none select-none focus-visible:border-gray-600 focus-visible:ring-2 focus-visible:ring-primary/50 data-placeholder:text-text-info data-popup-open:rounded-b-none data-popup-open:border-b-0 disabled:cursor-not-allowed disabled:bg-gray-200',
+        'group/dropdown flex h-8.75 w-50 items-center justify-between gap-2 rounded border border-gray-300 bg-white px-2.75 text-sm text-gray-700 outline-none select-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/20 data-placeholder:text-gray-400 data-popup-open:rounded-b-none data-popup-open:border-b-0 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400',
         className
       )}
       {...props}
@@ -36,8 +36,8 @@ function DropdownTrigger({
         <Image
           src="/icons/chevron-down.svg"
           alt=""
-          width={20}
-          height={20}
+          width={16}
+          height={16}
           aria-hidden
         />
       </SelectPrimitive.Icon>
@@ -71,7 +71,7 @@ function DropdownContent({
         <SelectPrimitive.Popup
           data-slot="dropdown-content"
           className={cn(
-            'w-(--anchor-width) min-w-40.5 origin-(--transform-origin) overflow-hidden rounded-b-md border border-t-0 border-border-default bg-bg-default p-2 [color:var(--color-text-sub)] data-[side=bottom]:slide-in-from-top-1 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+            'w-(--anchor-width) min-w-40.5 origin-(--transform-origin) overflow-hidden rounded-b border border-t-0 border-gray-300 bg-white p-2 text-sm text-gray-700 data-[side=bottom]:slide-in-from-top-1 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
             className
           )}
           {...props}
@@ -94,7 +94,7 @@ function DropdownItem({
     <SelectPrimitive.Item
       data-slot="dropdown-item"
       className={cn(
-        'flex w-full cursor-pointer items-center rounded-md px-3 py-2 outline-none select-none focus:bg-gray-100 focus:text-primary data-selected:bg-gray-100 data-selected:text-primary data-disabled:pointer-events-none data-disabled:text-text-disabled',
+        'flex w-full cursor-pointer items-center rounded px-3 py-2 outline-none select-none focus:bg-gray-100 focus:text-primary data-selected:bg-gray-100 data-selected:text-primary data-disabled:pointer-events-none data-disabled:text-gray-400',
         className
       )}
       {...props}

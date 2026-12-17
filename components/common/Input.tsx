@@ -7,18 +7,18 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const inputVariants = cva(
-  'flex w-full min-w-0 rounded-lg border bg-transparent transition-colors outline-none placeholder:text-text-info focus-visible:border-primary disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-gray-100 disabled:opacity-50',
+  'flex w-full min-w-0 rounded border bg-white text-sm text-gray-700 transition-colors outline-none placeholder:text-gray-400 focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400',
   {
     variants: {
       state: {
-        default: 'border-border-default',
+        default: 'border-gray-300',
         error: 'border-system-alert',
         completed: 'border-system-success',
       },
       size: {
-        small: 'h-9 px-2.5 py-1',
-        medium: 'h-11 px-3 py-1.5',
-        large: 'h-13 px-3.5 py-2',
+        small: 'h-8.75 px-2.75 py-1',
+        medium: 'h-10 px-3 py-1.5',
+        large: 'h-11.5 px-3.5 py-2',
       },
     },
     defaultVariants: {

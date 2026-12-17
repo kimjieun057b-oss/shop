@@ -108,7 +108,7 @@ function NoticeForm({ mode, initialValues }: NoticeFormProps) {
         <Button onClick={handleSubmit}>{mode === 'create' ? '등록' : '수정 저장'}</Button>
       </AdminFormActions>
 
-      <div className="mt-5 text-right text-[11px] text-gray-400">
+      <div className="mt-5 text-right text-sm text-gray-400">
         ※ 데모 화면이며, 등록·수정 내용은 실제로 저장되지 않습니다.
       </div>
     </>

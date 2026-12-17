@@ -14,7 +14,7 @@ type AdminSummaryCardProps = {
 function AdminSummaryCard({ label, value, tone = 'default', className }: AdminSummaryCardProps) {
   return (
     <div className={cn('rounded-md border border-gray-200 bg-white px-3.75 py-3.25', className)}>
-      <span className="mb-1.75 block text-[11px] text-gray-500">{label}</span>
+      <span className="mb-1.75 block text-sm text-gray-500">{label}</span>
       <strong
         className={cn(
           'text-[18px] font-bold tracking-tight text-gray-900',

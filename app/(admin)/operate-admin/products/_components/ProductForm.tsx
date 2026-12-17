@@ -58,13 +58,15 @@ function createEmptyForm(): ProductFormValues {
 }
 
 type ProductFormProps = {
+  mode: 'create' | 'edit';
   categories: CategoryOption[];
+  initialValues?: ProductFormValues;
 };
 
-function ProductForm({ categories }: ProductFormProps) {
+function ProductForm({ mode, categories, initialValues }: ProductFormProps) {
   const router = useRouter();
   const { showToast } = useAdminToastContext();
-  const [values, setValues] = useState<ProductFormValues>(createEmptyForm);
+  const [values, setValues] = useState<ProductFormValues>(initialValues ?? createEmptyForm);
 
   function updateOption(draftId: string, patch: Partial<ProductOptionDraft>) {
     setValues((prev) => ({
@@ -104,15 +106,19 @@ function ProductForm({ categories }: ProductFormProps) {
       return;
     }
 
-    showToast('상품이 등록되었습니다.');
+    showToast(mode === 'create' ? '상품이 등록되었습니다.' : '상품이 수정되었습니다.');
     router.push(PRODUCTS_PATH);
   }
 
   return (
     <>
       <AdminPageHeader
-        title="상품 등록"
-        description="쇼핑몰에 노출할 상품 정보와 가격, 옵션을 입력합니다."
+        title={mode === 'create' ? '상품 등록' : '상품 수정'}
+        description={
+          mode === 'create'
+            ? '쇼핑몰에 노출할 상품 정보와 가격, 옵션을 입력합니다.'
+            : '등록된 상품 정보와 가격, 옵션을 수정합니다.'
+        }
         actions={
           <Button
             variant="outline"
@@ -301,6 +307,25 @@ function ProductForm({ categories }: ProductFormProps) {
             label={values.thumbnailFileName}
             onRemove={() => setValues((prev) => ({ ...prev, thumbnailFileName: '' }))}
           />
+        ) : values.thumbnailPreviewUrl ? (
+          <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-white px-4 py-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={values.thumbnailPreviewUrl}
+              alt="현재 등록된 상품 이미지"
+              className="size-11 shrink-0 rounded object-cover"
+            />
+            <span className="min-w-0 flex-1 truncate text-sm text-gray-700">
+              현재 등록된 이미지
+            </span>
+            <button
+              type="button"
+              onClick={() => setValues((prev) => ({ ...prev, thumbnailPreviewUrl: '' }))}
+              className="inline-flex shrink-0 cursor-pointer items-center text-sm text-gray-600"
+            >
+              삭제
+            </button>
+          </div>
         ) : (
           <FileUpload
             title="이미지를 올리거나 클릭해서 선택하세요"
@@ -317,7 +342,7 @@ function ProductForm({ categories }: ProductFormProps) {
       {/* INDUSTRY-SPECIFIC: 색상/사이즈 2축 옵션 구조. 다른 업종은 옵션 축 구성이 달라질 수 있음 */}
       <AdminFormSection title="옵션 / 재고" description="색상·사이즈별 재고와 추가 금액을 입력합니다.">
         <div className="flex flex-col gap-2.5">
-          <div className="hidden grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2.5 px-0.5 text-[11px] text-gray-400 sm:grid">
+          <div className="hidden grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2.5 px-0.5 text-sm text-gray-400 sm:grid">
             <span>색상</span>
             <span>사이즈</span>
             <span>재고</span>
@@ -376,11 +401,11 @@ function ProductForm({ categories }: ProductFormProps) {
         <Button variant="outline" nativeButton={false} render={<Link href={PRODUCTS_PATH} />}>
           취소
         </Button>
-        <Button onClick={handleSubmit}>등록</Button>
+        <Button onClick={handleSubmit}>{mode === 'create' ? '등록' : '수정 저장'}</Button>
       </AdminFormActions>
 
-      <div className="mt-5 text-right text-[11px] text-gray-400">
-        ※ 데모 화면이며, 등록 내용은 실제로 저장되지 않습니다.
+      <div className="mt-5 text-right text-sm text-gray-400">
+        ※ 데모 화면이며, {mode === 'create' ? '등록' : '수정'} 내용은 실제로 저장되지 않습니다.
       </div>
     </>
   );

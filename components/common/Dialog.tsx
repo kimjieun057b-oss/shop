@@ -62,7 +62,7 @@ function DialogContent({
         <DialogPrimitive.Popup
           data-slot="dialog-content"
           className={cn(
-            'flex w-max max-w-[calc(100vw-2rem)] flex-col gap-9 rounded-[12px] bg-white px-6 pt-10 pb-6 outline-none',
+            'flex w-max max-w-[calc(100vw-2rem)] flex-col gap-9 rounded-md bg-white px-6 pt-10 pb-6 outline-none',
             className
           )}
           {...props}
@@ -97,18 +97,18 @@ function DialogHeader({
       )}
     >
       {icon != null && (
-        <div className="flex shrink-0 rounded-[8px] bg-gray-100 p-2">
+        <div className="flex shrink-0 rounded-md bg-gray-100 p-2">
           <div className="size-8 [&_img]:size-8 [&_span]:size-8 [&_svg]:size-8">
             {icon}
           </div>
         </div>
       )}
       <div className="flex w-full flex-col items-center gap-1 text-center">
-        <DialogPrimitive.Title className="text-text-default">
+        <DialogPrimitive.Title className="text-sm font-bold tracking-tight text-gray-900">
           {title}
         </DialogPrimitive.Title>
         {description != null && (
-          <DialogPrimitive.Description className="text-text-sub">
+          <DialogPrimitive.Description className="text-sm text-gray-500">
             {description}
           </DialogPrimitive.Description>
         )}
@@ -124,7 +124,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('text-text-default', className)}
+      className={cn('text-sm font-bold tracking-tight text-gray-900', className)}
       {...props}
     />
   );

@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 const adminTableActionButtonVariants = cva(
-  'rounded px-2.25 py-1.5 text-[11px] disabled:cursor-not-allowed disabled:opacity-45',
+  'rounded px-2.25 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-45',
   {
     variants: {
       variant: {

@@ -18,7 +18,7 @@ function MetricCard({ label, value, unit, footnote, className }: MetricCardProps
         className
       )}
     >
-      <div className="mb-3 text-[12px] text-gray-500">{label}</div>
+      <div className="mb-3 text-sm text-gray-500">{label}</div>
       <div className="text-[19px] font-bold tracking-tight text-gray-900 sm:text-[23px]">
         {value}
         {unit != null && (
@@ -26,7 +26,7 @@ function MetricCard({ label, value, unit, footnote, className }: MetricCardProps
         )}
       </div>
       {footnote != null && (
-        <div className="mt-2 text-[11px] text-gray-400">{footnote}</div>
+        <div className="mt-2 text-sm text-gray-400">{footnote}</div>
       )}
     </div>
   );

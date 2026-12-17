@@ -93,7 +93,7 @@ function SalesTrendChart({
               type="button"
               onClick={() => onPeriodChange(d.period)}
               className={cn(
-                'rounded px-2.25 py-1.5 text-[11px] text-gray-400',
+                'rounded px-2.25 py-1.5 text-sm text-gray-400',
                 d.period === activePeriod && 'bg-primary/10 font-semibold text-gray-700'
               )}
             >
@@ -105,21 +105,21 @@ function SalesTrendChart({
 
       <div className="flex flex-wrap items-end gap-7.5 px-5 pt-4.25 pb-1">
         <div>
-          <div className="mb-1.5 text-[11px] text-gray-500">선택 기간 매출</div>
+          <div className="mb-1.5 text-sm text-gray-500">선택 기간 매출</div>
           <div className="text-[19px] font-bold tracking-tight sm:text-[23px]">
             {current.total}{' '}
-            <span className="ml-2 text-[11px] font-semibold text-primary">
+            <span className="ml-2 text-sm font-semibold text-primary">
               {current.change}
             </span>
           </div>
         </div>
         <div>
-          <div className="mb-1.5 text-[11px] text-gray-500">일평균 매출</div>
+          <div className="mb-1.5 text-sm text-gray-500">일평균 매출</div>
           <div className="text-[19px] font-bold tracking-tight sm:text-[23px]">
             {current.average}
           </div>
         </div>
-        <div className="text-[11px] text-gray-400 sm:ml-auto sm:w-auto w-full">
+        <div className="text-sm text-gray-400 sm:ml-auto sm:w-auto w-full">
           {current.compare}
         </div>
       </div>
@@ -156,7 +156,7 @@ function SalesTrendChart({
               x={LEFT - 10}
               y={gridLines[index] + 3}
               textAnchor="end"
-              className="fill-gray-400 text-[10px]"
+              className="fill-gray-400 text-sm"
             >
               {label}
             </text>
@@ -192,14 +192,14 @@ function SalesTrendChart({
               x={p.x}
               y={LABEL_Y}
               textAnchor="middle"
-              className="fill-gray-400 text-[10px]"
+              className="fill-gray-400 text-sm"
             >
               {p.label}
             </text>
           ))}
         </svg>
 
-        <div className="mt-2 flex items-center gap-3.75 text-[10px] text-gray-400">
+        <div className="mt-2 flex items-center gap-3.75 text-sm text-gray-400">
           <span className="flex items-center">
             <i className="mr-1.25 inline-block size-1.75 rounded-full bg-primary" />
             {legendLabel}
