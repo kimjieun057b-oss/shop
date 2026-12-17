@@ -23,3 +23,64 @@ export function buildWebsiteJsonLd() {
     },
   };
 }
+
+export type ProductJsonLdInput = {
+  id: number;
+  name: string;
+  brand: string;
+  categoryName: string;
+  description: string;
+  sku: string;
+  price: number;
+  discountPrice: number | null;
+  thumbnailUrl: string;
+  images: string[];
+  totalStock: number;
+};
+
+export function buildProductJsonLd(product: ProductJsonLdInput) {
+  const finalPrice = product.discountPrice ?? product.price;
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.description,
+    sku: product.sku,
+    image: [product.thumbnailUrl, ...product.images],
+    brand: {
+      "@type": "Brand",
+      name: product.brand,
+    },
+    category: product.categoryName,
+    offers: {
+      "@type": "Offer",
+      url: `${siteConfig.url}/products/${product.id}`,
+      priceCurrency: "KRW",
+      price: finalPrice,
+      availability:
+        product.totalStock > 0
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+    },
+  };
+}
+
+export type BreadcrumbItem = {
+  name: string;
+  url?: string;
+};
+
+export function buildBreadcrumbJsonLd(items: BreadcrumbItem[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      ...(item.url ? { item: item.url } : {}),
+    })),
+  };
+}

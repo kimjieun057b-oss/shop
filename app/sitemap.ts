@@ -1,9 +1,20 @@
 import type { MetadataRoute } from "next";
 
+import productsData from "@/data/products.json";
 import { siteConfig } from "@/lib/seo/site";
 
+// TODO: D1 연동 후에는 productsData 대신 DB 조회 결과로 교체합니다.
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
+
+  const productEntries: MetadataRoute.Sitemap = productsData
+    .filter((product) => product.status === "진열")
+    .map((product) => ({
+      url: `${siteConfig.url}/products/${product.id}`,
+      lastModified: new Date(product.createdAt),
+      changeFrequency: "weekly",
+      priority: 0.8,
+    }));
 
   return [
     {
@@ -12,13 +23,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "daily",
       priority: 1,
     },
-    // TODO: 상품/카테고리 테이블이 생기면 DB에서 목록을 읽어와 아래처럼 추가합니다.
-    // const products = await db.select().from(productsTable);
-    // ...products.map((p) => ({
-    //   url: `${siteConfig.url}/products/${p.id}`,
-    //   lastModified: p.updatedAt,
-    //   changeFrequency: "weekly" as const,
-    //   priority: 0.8,
-    // })),
+    ...productEntries,
   ];
 }

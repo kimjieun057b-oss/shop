@@ -13,6 +13,7 @@ ${siteConfig.name}은(는) 온라인 쇼핑몰입니다.
 ## 페이지
 
 - [홈](${siteConfig.url}): 메인 페이지
+- 상품 상세: ${siteConfig.url}/products/{상품ID} (전체 목록은 /sitemap.xml 참고)
 `;
 
   return new NextResponse(body, {
