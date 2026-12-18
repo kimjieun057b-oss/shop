@@ -28,6 +28,7 @@ import {
 
 import { useAdminToastContext } from '../../_components/admin-toast-context';
 import { PRODUCTS_PATH } from '../../_components/nav-config';
+import { createProductAction, updateProductAction } from '../actions';
 import { GENDER_LABEL } from './constants';
 import type { CategoryOption, ProductFormValues, ProductGender, ProductOptionDraft } from './types';
 
@@ -59,14 +60,16 @@ function createEmptyForm(): ProductFormValues {
 
 type ProductFormProps = {
   mode: 'create' | 'edit';
+  productId?: number;
   categories: CategoryOption[];
   initialValues?: ProductFormValues;
 };
 
-function ProductForm({ mode, categories, initialValues }: ProductFormProps) {
+function ProductForm({ mode, productId, categories, initialValues }: ProductFormProps) {
   const router = useRouter();
   const { showToast } = useAdminToastContext();
   const [values, setValues] = useState<ProductFormValues>(initialValues ?? createEmptyForm);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function updateOption(draftId: string, patch: Partial<ProductOptionDraft>) {
     setValues((prev) => ({
@@ -88,7 +91,7 @@ function ProductForm({ mode, categories, initialValues }: ProductFormProps) {
     });
   }
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!values.name.trim() || !values.sku.trim() || !values.brand.trim()) {
       showToast('상품명, SKU, 브랜드를 입력해 주세요.');
       return;
@@ -106,8 +109,21 @@ function ProductForm({ mode, categories, initialValues }: ProductFormProps) {
       return;
     }
 
-    showToast(mode === 'create' ? '상품이 등록되었습니다.' : '상품이 수정되었습니다.');
-    router.push(PRODUCTS_PATH);
+    setIsSubmitting(true);
+    try {
+      if (mode === 'create') {
+        await createProductAction(values);
+      } else if (productId != null) {
+        await updateProductAction(productId, values);
+      }
+      showToast(mode === 'create' ? '상품이 등록되었습니다.' : '상품이 수정되었습니다.');
+      router.push(PRODUCTS_PATH);
+      router.refresh();
+    } catch {
+      showToast('저장 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -401,12 +417,10 @@ function ProductForm({ mode, categories, initialValues }: ProductFormProps) {
         <Button variant="outline" nativeButton={false} render={<Link href={PRODUCTS_PATH} />}>
           취소
         </Button>
-        <Button onClick={handleSubmit}>{mode === 'create' ? '등록' : '수정 저장'}</Button>
+        <Button onClick={handleSubmit} disabled={isSubmitting}>
+          {mode === 'create' ? '등록' : '수정 저장'}
+        </Button>
       </AdminFormActions>
-
-      <div className="mt-5 text-right text-sm text-gray-400">
-        ※ 데모 화면이며, {mode === 'create' ? '등록' : '수정'} 내용은 실제로 저장되지 않습니다.
-      </div>
     </>
   );
 }

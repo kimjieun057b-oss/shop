@@ -36,6 +36,12 @@ async function findUserByEmail(email: string): Promise<(User & { passwordHash: s
   return row ? { ...toUser(row), passwordHash: row.password_hash } : null;
 }
 
+async function findUserById(id: number): Promise<User | null> {
+  const db = await getDb();
+  const row = await db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first<UserRow>();
+  return row ? toUser(row) : null;
+}
+
 type CreateUserInput = {
   email: string;
   passwordHash: string;
@@ -57,5 +63,5 @@ async function createUser(input: CreateUserInput): Promise<User> {
   return toUser(row!);
 }
 
-export { createUser, findUserByEmail };
+export { createUser, findUserByEmail, findUserById };
 export type { User };

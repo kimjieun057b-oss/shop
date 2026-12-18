@@ -14,11 +14,16 @@ export default async function Home() {
       {user ? (
         <>
           <p className="text-gray-700">{user.name}님, 환영합니다.</p>
-          <form action={logoutAction}>
-            <Button type="submit" variant="outline" size="small">
-              로그아웃
+          <div className="flex gap-3">
+            <Button nativeButton={false} render={<Link href="/cart" />} size="small">
+              장바구니
             </Button>
-          </form>
+            <form action={logoutAction}>
+              <Button type="submit" variant="outline" size="small">
+                로그아웃
+              </Button>
+            </form>
+          </div>
         </>
       ) : (
         <div className="flex gap-3">

@@ -1,20 +1,20 @@
 import type { MetadataRoute } from "next";
 
-import productsData from "@/data/products.json";
+import { getVisibleProductsForSitemap } from "@/lib/db/products";
 import { siteConfig } from "@/lib/seo/site";
 
-// TODO: D1 연동 후에는 productsData 대신 DB 조회 결과로 교체합니다.
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
-  const productEntries: MetadataRoute.Sitemap = productsData
-    .filter((product) => product.status === "진열")
-    .map((product) => ({
-      url: `${siteConfig.url}/products/${product.id}`,
-      lastModified: new Date(product.createdAt),
-      changeFrequency: "weekly",
-      priority: 0.8,
-    }));
+  const products = await getVisibleProductsForSitemap();
+  const productEntries: MetadataRoute.Sitemap = products.map((product) => ({
+    url: `${siteConfig.url}/products/${product.id}`,
+    lastModified: new Date(product.createdAt),
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
 
   return [
     {

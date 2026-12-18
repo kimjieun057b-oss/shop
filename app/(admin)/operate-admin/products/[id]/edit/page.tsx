@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import categoriesData from '@/data/categories.json';
-import productsData from '@/data/products.json';
+import { getCategoryOptions } from '@/lib/db/categories';
+import { getProductById } from '@/lib/db/products';
 
 import { ProductForm } from '../../_components/ProductForm';
-import type { CategoryOption, ProductFormValues, ProductGender, ProductStatus } from '../../_components/types';
+import type { ProductFormValues } from '../../_components/types';
 
 export const metadata: Metadata = {
   title: '스토어 관리자 · 상품 수정',
 };
+
+export const dynamic = 'force-dynamic';
 
 type ProductEditPageProps = {
   params: Promise<{ id: string }>;
@@ -17,7 +19,7 @@ type ProductEditPageProps = {
 
 export default async function ProductEditPage({ params }: ProductEditPageProps) {
   const { id } = await params;
-  const product = productsData.find((item) => item.id === Number(id));
+  const product = await getProductById(Number(id));
 
   if (!product) {
     notFound();
@@ -25,23 +27,20 @@ export default async function ProductEditPage({ params }: ProductEditPageProps) 
 
   // 수정 화면에서는 '사용' 카테고리에 더해, 현재 상품에 지정된 카테고리가 숨김 처리됐더라도
   // 선택지에서 사라지지 않도록 포함한다.
-  const categories: CategoryOption[] = categoriesData
-    .filter((category) => category.status === '사용' || category.id === product.categoryId)
-    .sort((a, b) => a.sortOrder - b.sortOrder)
-    .map((category) => ({ id: category.id, name: category.name }));
+  const categories = await getCategoryOptions(product.categoryId);
 
   const initialValues: ProductFormValues = {
     name: product.name,
     sku: product.sku,
     brand: product.brand,
-    gender: product.gender as ProductGender,
+    gender: product.gender,
     categoryId: product.categoryId,
     description: product.description,
     material: product.material,
     price: String(product.price),
     discountPrice: product.discountPrice != null ? String(product.discountPrice) : '',
     discountRate: product.discountRate ? String(product.discountRate) : '',
-    status: product.status as ProductStatus,
+    status: product.status,
     isNew: product.isNew,
     isBest: product.isBest,
     thumbnailFileName: '',
@@ -55,5 +54,5 @@ export default async function ProductEditPage({ params }: ProductEditPageProps) 
     })),
   };
 
-  return <ProductForm mode="edit" categories={categories} initialValues={initialValues} />;
+  return <ProductForm mode="edit" productId={product.id} categories={categories} initialValues={initialValues} />;
 }

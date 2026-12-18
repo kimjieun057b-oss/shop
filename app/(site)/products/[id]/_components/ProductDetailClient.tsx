@@ -1,10 +1,14 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { cn } from '@/lib/utils';
+
+import { addToCartAction } from '../../../_actions/cart';
 
 type ProductOption = {
   id: string;
@@ -36,6 +40,8 @@ function formatPrice(value: number) {
 }
 
 export function ProductDetailClient({ product }: { product: ProductDetailData }) {
+  const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const galleryImages = useMemo(
     () => [product.thumbnailUrl, ...product.images],
     [product.thumbnailUrl, product.images]
@@ -83,7 +89,7 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
     setSelectedSize(null);
   }
 
-  function handleAddToCart() {
+  async function handleAddToCart() {
     if (!selectedOption) {
       setFeedback('색상과 사이즈를 선택해 주세요.');
       return;
@@ -92,7 +98,30 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
       setFeedback('품절된 옵션입니다.');
       return;
     }
-    setFeedback(`${product.name} ${quantity}개를 장바구니에 담았습니다.`);
+
+    setIsSubmitting(true);
+    try {
+      const result = await addToCartAction(Number(selectedOption.id), quantity);
+      setFeedback(
+        result.error ?? `${product.name} ${quantity}개를 장바구니에 담았습니다.`
+      );
+    } catch {
+      setFeedback('장바구니에 담는 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  function handleBuyNow() {
+    if (!selectedOption) {
+      setFeedback('색상과 사이즈를 선택해 주세요.');
+      return;
+    }
+    if (selectedOption.stock < 1) {
+      setFeedback('품절된 옵션입니다.');
+      return;
+    }
+    router.push(`/checkout?optionId=${selectedOption.id}&quantity=${quantity}`);
   }
 
   return (
@@ -252,12 +281,33 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
             <span className="text-sm font-medium text-gray-700">총 상품 금액</span>
             <span className="text-lg font-bold text-gray-900">{formatPrice(totalPrice)}</span>
           </div>
-          {feedback && <p className="text-sm text-primary">{feedback}</p>}
+          {feedback && (
+            <p className="text-sm text-primary">
+              {feedback}
+              {feedback.includes('로그인이 필요합니다') ? (
+                <Link href="/login" className="ml-1.5 underline">
+                  로그인하기
+                </Link>
+              ) : (
+                feedback.includes('담았습니다') && (
+                  <Link href="/cart" className="ml-1.5 underline">
+                    장바구니 보기
+                  </Link>
+                )
+              )}
+            </p>
+          )}
           <div className="flex gap-2">
-            <Button variant="outline" size="large" className="flex-1" onClick={handleAddToCart}>
+            <Button
+              variant="outline"
+              size="large"
+              className="flex-1"
+              onClick={handleAddToCart}
+              disabled={isSubmitting}
+            >
               장바구니 담기
             </Button>
-            <Button variant="primary" size="large" className="flex-1" onClick={handleAddToCart}>
+            <Button variant="primary" size="large" className="flex-1" onClick={handleBuyNow}>
               바로 구매
             </Button>
           </div>

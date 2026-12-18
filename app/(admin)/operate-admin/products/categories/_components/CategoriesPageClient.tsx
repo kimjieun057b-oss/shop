@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
@@ -35,6 +36,12 @@ import {
 } from '@/components/domain/admin';
 
 import { useAdminToastContext } from '../../../_components/admin-toast-context';
+import {
+  createCategoryAction,
+  deleteCategoryAction,
+  setCategoryStatusAction,
+  updateCategoryAction,
+} from '../actions';
 import type { CategoryFormValues, CategoryListItem, CategoryStatus } from './types';
 
 type CategoriesPageClientProps = {
@@ -57,6 +64,7 @@ const EMPTY_FORM: CategoryFormValues = {
 };
 
 function CategoriesPageClient({ categories: initialCategories }: CategoriesPageClientProps) {
+  const router = useRouter();
   const { showToast } = useAdminToastContext();
 
   const [categories, setCategories] = useState<CategoryListItem[]>(initialCategories);
@@ -104,7 +112,7 @@ function CategoriesPageClient({ categories: initialCategories }: CategoriesPageC
     setEditTargetId(null);
   }
 
-  function handleSubmitForm() {
+  async function handleSubmitForm() {
     const name = form.name.trim();
     const sortOrder = Number(form.sortOrder);
 
@@ -125,25 +133,30 @@ function CategoriesPageClient({ categories: initialCategories }: CategoriesPageC
       return;
     }
 
-    if (editTargetId == null) {
-      const nextId = categories.reduce((max, category) => Math.max(max, category.id), 0) + 1;
-      setCategories((prev) => [
-        ...prev,
-        { id: nextId, name, sortOrder, status: form.status, productCount: 0 },
-      ]);
-      showToast(`'${name}' 카테고리가 등록되었습니다.`);
-    } else {
-      setCategories((prev) =>
-        prev.map((category) =>
-          category.id === editTargetId ? { ...category, name, sortOrder, status: form.status } : category
-        )
-      );
-      showToast(`'${name}' 카테고리가 수정되었습니다.`);
+    const values: CategoryFormValues = { name, sortOrder: form.sortOrder, status: form.status };
+
+    try {
+      if (editTargetId == null) {
+        const id = await createCategoryAction(values);
+        setCategories((prev) => [...prev, { id, name, sortOrder, status: form.status, productCount: 0 }]);
+        showToast(`'${name}' 카테고리가 등록되었습니다.`);
+      } else {
+        await updateCategoryAction(editTargetId, values);
+        setCategories((prev) =>
+          prev.map((category) =>
+            category.id === editTargetId ? { ...category, name, sortOrder, status: form.status } : category
+          )
+        );
+        showToast(`'${name}' 카테고리가 수정되었습니다.`);
+      }
+      router.refresh();
+      closeForm();
+    } catch {
+      showToast('저장 중 오류가 발생했습니다. 다시 시도해 주세요.');
     }
-    closeForm();
   }
 
-  function handleToggleStatus(category: CategoryListItem) {
+  async function handleToggleStatus(category: CategoryListItem) {
     const nextStatus: CategoryStatus = category.status === '사용' ? '숨김' : '사용';
     setCategories((prev) =>
       prev.map((item) => (item.id === category.id ? { ...item, status: nextStatus } : item))
@@ -153,18 +166,35 @@ function CategoriesPageClient({ categories: initialCategories }: CategoriesPageC
         ? `'${category.name}' 카테고리가 사용 처리되었습니다.`
         : `'${category.name}' 카테고리가 숨김 처리되었습니다.`
     );
+
+    try {
+      await setCategoryStatusAction(category.id, nextStatus);
+    } catch {
+      setCategories((prev) =>
+        prev.map((item) => (item.id === category.id ? { ...item, status: category.status } : item))
+      );
+      showToast('처리 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    }
   }
 
-  function handleDeleteConfirm() {
+  async function handleDeleteConfirm() {
     if (!deleteTarget) return;
     if (deleteTarget.productCount > 0) {
       showToast('등록된 상품이 있는 카테고리는 삭제할 수 없습니다.');
       setDeleteTargetId(null);
       return;
     }
-    setCategories((prev) => prev.filter((category) => category.id !== deleteTarget.id));
-    showToast(`'${deleteTarget.name}' 카테고리가 삭제되었습니다.`);
+    const target = deleteTarget;
+    setCategories((prev) => prev.filter((category) => category.id !== target.id));
+    showToast(`'${target.name}' 카테고리가 삭제되었습니다.`);
     setDeleteTargetId(null);
+
+    try {
+      await deleteCategoryAction(target.id);
+    } catch {
+      setCategories((prev) => [...prev, target]);
+      showToast('삭제 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    }
   }
 
   return (
@@ -258,10 +288,6 @@ function CategoriesPageClient({ categories: initialCategories }: CategoriesPageC
           )}
         </AdminPanelBody>
       </AdminPanel>
-
-      <div className="mt-5 text-right text-sm text-gray-400">
-        ※ data/categories.json 기준 카테고리 데이터이며, 실제 연동 전 UI 확인용입니다.
-      </div>
 
       <Dialog
         open={isFormOpen}

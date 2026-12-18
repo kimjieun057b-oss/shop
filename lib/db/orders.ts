@@ -1,0 +1,254 @@
+import { getDb } from '@/lib/cloudflare';
+
+import type { OrderItem, OrderRow, OrderStatus } from '@/app/(admin)/operate-admin/orders/_components/types';
+
+type OrderDbRow = {
+  id: number;
+  user_id: number;
+  status: OrderStatus;
+  payment_method: string;
+  total_amount: number;
+  recipient_name: string;
+  recipient_phone: string;
+  recipient_address: string;
+  created_at: string;
+  updated_at: string;
+};
+
+type OrderItemDbRow = {
+  id: number;
+  order_id: number;
+  product_id: number;
+  product_name: string;
+  option_label: string;
+  quantity: number;
+  price: number;
+};
+
+export type OrderDetail = {
+  id: number;
+  orderNo: string;
+  status: OrderStatus;
+  paymentMethod: string;
+  totalAmount: number;
+  recipientName: string;
+  recipientPhone: string;
+  recipientAddress: string;
+  createdAt: string;
+  items: OrderItem[];
+};
+
+// id/created_at으로부터 "20261218-00005" 형태의 표시용 주문번호를 계산한다. 별도 컬럼으로
+// 저장하지 않는다.
+function formatOrderNo(id: number, createdAt: string): string {
+  const datePart = createdAt.slice(0, 10).replaceAll('-', '');
+  return `${datePart}-${String(id).padStart(5, '0')}`;
+}
+
+// "2026-12-18 07:34:10" -> "2026.12.18 07:34"
+function formatOrderDate(createdAt: string): string {
+  const [datePart, timePart = ''] = createdAt.split(' ');
+  return `${datePart.replaceAll('-', '.')} ${timePart.slice(0, 5)}`;
+}
+
+function toOrderItem(row: OrderItemDbRow): OrderItem {
+  return { name: row.product_name, option: row.option_label, quantity: row.quantity, price: row.price };
+}
+
+function toOrderRow(order: OrderDbRow & { user_name: string; user_phone: string }, itemRows: OrderItemDbRow[]): OrderRow {
+  const items = itemRows.map(toOrderItem);
+  const product = items.length <= 1 ? (items[0]?.name ?? '') : `${items[0].name} 외 ${items.length - 1}건`;
+
+  return {
+    id: order.id,
+    no: formatOrderNo(order.id, order.created_at),
+    name: order.user_name,
+    phone: order.user_phone,
+    date: formatOrderDate(order.created_at),
+    product,
+    amount: `₩${order.total_amount.toLocaleString('ko-KR')}`,
+    status: order.status,
+    paymentMethod: order.payment_method,
+    recipient: {
+      name: order.recipient_name,
+      phone: order.recipient_phone,
+      address: order.recipient_address,
+    },
+    items,
+  };
+}
+
+async function getOrdersForAdmin(): Promise<OrderRow[]> {
+  const db = await getDb();
+  const { results: orders } = await db
+    .prepare(
+      `SELECT o.*, u.name AS user_name, u.phone AS user_phone
+       FROM orders o
+       JOIN users u ON u.id = o.user_id
+       ORDER BY o.id DESC`
+    )
+    .all<OrderDbRow & { user_name: string; user_phone: string }>();
+
+  if (orders.length === 0) return [];
+
+  const { results: allItems } = await db
+    .prepare('SELECT * FROM order_items ORDER BY id ASC')
+    .all<OrderItemDbRow>();
+
+  const itemsByOrderId = new Map<number, OrderItemDbRow[]>();
+  for (const item of allItems) {
+    const list = itemsByOrderId.get(item.order_id) ?? [];
+    list.push(item);
+    itemsByOrderId.set(item.order_id, list);
+  }
+
+  return orders.map((order) => toOrderRow(order, itemsByOrderId.get(order.id) ?? []));
+}
+
+async function updateOrderStatus(id: number, status: OrderStatus): Promise<void> {
+  const db = await getDb();
+  await db
+    .prepare('UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+    .bind(status, id)
+    .run();
+}
+
+// 쇼핑몰 주문완료 화면용. 본인 주문이 아니면(= user_id 불일치) null을 반환한다.
+async function getOrderById(userId: number, orderId: number): Promise<OrderDetail | null> {
+  const db = await getDb();
+  const order = await db
+    .prepare('SELECT * FROM orders WHERE id = ? AND user_id = ?')
+    .bind(orderId, userId)
+    .first<OrderDbRow>();
+  if (!order) return null;
+
+  const { results: itemRows } = await db
+    .prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC')
+    .bind(orderId)
+    .all<OrderItemDbRow>();
+
+  return {
+    id: order.id,
+    orderNo: formatOrderNo(order.id, order.created_at),
+    status: order.status,
+    paymentMethod: order.payment_method,
+    totalAmount: order.total_amount,
+    recipientName: order.recipient_name,
+    recipientPhone: order.recipient_phone,
+    recipientAddress: order.recipient_address,
+    createdAt: order.created_at,
+    items: itemRows.map(toOrderItem),
+  };
+}
+
+type CreateOrderItemInput = { productOptionId: number; quantity: number };
+
+type CreateOrderInput = {
+  userId: number;
+  recipientName: string;
+  recipientPhone: string;
+  recipientAddress: string;
+  paymentMethod: string;
+  items: CreateOrderItemInput[];
+};
+
+type ProductOptionForOrderRow = {
+  id: number;
+  product_id: number;
+  color: string;
+  size: number;
+  stock: number;
+  additional_price: number;
+  name: string;
+  price: number;
+  discount_price: number | null;
+  status: string;
+};
+
+// 가격·재고는 클라이언트가 보낸 값을 신뢰하지 않고 여기서 DB를 다시 조회해 계산한다.
+// (productOptionId, quantity)만 입력으로 받는 이유.
+async function createOrder(input: CreateOrderInput): Promise<number> {
+  if (input.items.length === 0) {
+    throw new Error('주문할 상품이 없습니다.');
+  }
+
+  const db = await getDb();
+
+  const lineItems: { productId: number; productName: string; optionLabel: string; quantity: number; price: number }[] = [];
+  let totalAmount = 0;
+
+  for (const item of input.items) {
+    const row = await db
+      .prepare(
+        `SELECT o.id, o.product_id, o.color, o.size, o.stock, o.additional_price,
+                p.name, p.price, p.discount_price, p.status
+         FROM product_options o
+         JOIN products p ON p.id = o.product_id
+         WHERE o.id = ?`
+      )
+      .bind(item.productOptionId)
+      .first<ProductOptionForOrderRow>();
+
+    if (!row || row.status !== '진열') {
+      throw new Error('구매할 수 없는 상품이 포함되어 있습니다.');
+    }
+    if (row.stock < item.quantity) {
+      throw new Error(`'${row.name}' (${row.color}/${row.size}) 재고가 부족합니다.`);
+    }
+
+    const unitPrice = (row.discount_price ?? row.price) + row.additional_price;
+    totalAmount += unitPrice * item.quantity;
+    lineItems.push({
+      productId: row.product_id,
+      productName: row.name,
+      optionLabel: `${row.color} / ${row.size}`,
+      quantity: item.quantity,
+      price: unitPrice,
+    });
+  }
+
+  const orderRow = await db
+    .prepare(
+      `INSERT INTO orders (user_id, payment_method, total_amount, recipient_name, recipient_phone, recipient_address)
+       VALUES (?, ?, ?, ?, ?, ?)
+       RETURNING id`
+    )
+    .bind(
+      input.userId,
+      input.paymentMethod,
+      totalAmount,
+      input.recipientName.trim(),
+      input.recipientPhone.trim(),
+      input.recipientAddress.trim()
+    )
+    .first<{ id: number }>();
+
+  const orderId = orderRow!.id;
+
+  const placeholders = lineItems.map(() => '(?, ?, ?, ?, ?, ?)').join(', ');
+  const values = lineItems.flatMap((item) => [
+    orderId,
+    item.productId,
+    item.productName,
+    item.optionLabel,
+    item.quantity,
+    item.price,
+  ]);
+  await db
+    .prepare(
+      `INSERT INTO order_items (order_id, product_id, product_name, option_label, quantity, price) VALUES ${placeholders}`
+    )
+    .bind(...values)
+    .run();
+
+  for (const item of input.items) {
+    await db
+      .prepare('UPDATE product_options SET stock = stock - ? WHERE id = ?')
+      .bind(item.quantity, item.productOptionId)
+      .run();
+  }
+
+  return orderId;
+}
+
+export { createOrder, getOrderById, getOrdersForAdmin, updateOrderStatus };

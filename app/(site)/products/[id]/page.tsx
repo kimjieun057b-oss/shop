@@ -1,28 +1,24 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import productsData from '@/data/products.json';
 import { JsonLd } from '@/components/domain/seo/JsonLd';
+import { getVisibleProductById } from '@/lib/db/products';
 import { buildBreadcrumbJsonLd, buildProductJsonLd } from '@/lib/seo/schema';
 import { siteConfig } from '@/lib/seo/site';
 
 import { ProductDetailClient } from './_components/ProductDetailClient';
 
+export const dynamic = 'force-dynamic';
+
 type ProductDetailPageProps = {
   params: Promise<{ id: string }>;
 };
-
-function findVisibleProduct(id: string) {
-  const product = productsData.find((item) => item.id === Number(id));
-  if (!product || product.status !== '진열') return null;
-  return product;
-}
 
 export async function generateMetadata({
   params,
 }: ProductDetailPageProps): Promise<Metadata> {
   const { id } = await params;
-  const product = findVisibleProduct(id);
+  const product = await getVisibleProductById(Number(id));
 
   if (!product) {
     return { title: '상품을 찾을 수 없습니다' };
@@ -53,7 +49,7 @@ export async function generateMetadata({
 
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {
   const { id } = await params;
-  const product = findVisibleProduct(id);
+  const product = await getVisibleProductById(Number(id));
 
   if (!product) {
     notFound();

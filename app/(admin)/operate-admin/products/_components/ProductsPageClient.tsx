@@ -291,10 +291,6 @@ function ProductsPageClient({ products, categories }: ProductsPageClientProps) {
         </AdminPanelBody>
         <AdminPagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
       </AdminPanel>
-
-      <div className="mt-5 text-right text-sm text-gray-400">
-        ※ data/products.json 기준 상품 데이터이며, 실제 연동 전 UI 확인용입니다.
-      </div>
     </>
   );
 }

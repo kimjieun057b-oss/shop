@@ -56,3 +56,96 @@ CREATE TABLE IF NOT EXISTS notices (
   created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
   updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
+
+-- 카테고리관리: 상품을 분류하는 카테고리. status가 '숨김'이어도 기존에 연결된
+-- 상품·주문 데이터는 그대로 남아 있어야 하므로 삭제 대신 숨김 처리로 운영한다.
+CREATE TABLE IF NOT EXISTS categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT '사용'
+);
+
+-- 상품관리: 신발/의류 쇼핑몰 상품. gender/is_new/is_best 등은 INDUSTRY-SPECIFIC 필드다.
+-- images_json은 썸네일 외 추가 이미지 URL 배열을 JSON 텍스트로 저장한다(현재 관리자 폼에는
+-- 썸네일 1장만 올리는 UI만 있어 수정 시에는 이 컬럼을 건드리지 않고 등록 당시 값을 그대로 둔다).
+CREATE TABLE IF NOT EXISTS products (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sku TEXT NOT NULL,
+  name TEXT NOT NULL,
+  brand TEXT NOT NULL DEFAULT '',
+  gender TEXT NOT NULL DEFAULT 'unisex',
+  category_id INTEGER NOT NULL REFERENCES categories(id),
+  description TEXT NOT NULL DEFAULT '',
+  material TEXT NOT NULL DEFAULT '',
+  price INTEGER NOT NULL,
+  discount_price INTEGER,
+  discount_rate INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT '진열',
+  is_new INTEGER NOT NULL DEFAULT 0,
+  is_best INTEGER NOT NULL DEFAULT 0,
+  thumbnail_url TEXT NOT NULL DEFAULT '',
+  images_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+CREATE INDEX IF NOT EXISTS idx_products_category_id ON products(category_id);
+
+-- 상품 옵션: 색상×사이즈 2축 구조(INDUSTRY-SPECIFIC). option_name은 모든 상품에서
+-- "색상/사이즈"로 고정이라 테이블에 따로 두지 않고 애플리케이션에서 상수로 붙인다.
+CREATE TABLE IF NOT EXISTS product_options (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  color TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  stock INTEGER NOT NULL DEFAULT 0,
+  additional_price INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_options_product_id ON product_options(product_id);
+
+-- 장바구니: 회원 1명 x 상품옵션 1개당 한 행. 같은 옵션을 다시 담으면 수량만 늘어나도록
+-- (user_id, product_option_id)에 유니크 제약을 둔다.
+CREATE TABLE IF NOT EXISTS cart_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  product_option_id INTEGER NOT NULL REFERENCES product_options(id),
+  quantity INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  UNIQUE (user_id, product_option_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_cart_items_user_id ON cart_items(user_id);
+
+-- 주문관리: 결제(토스페이먼츠) 연동 전 단계라 payment_method는 결제수단 라벨만 저장하고,
+-- 실제 결제 승인 없이 주문 생성 즉시 '결제완료' 상태로 둔다. 주문번호는 저장하지 않고
+-- id/created_at으로부터 화면에서 계산해 만든다(예: 20261218-00005).
+CREATE TABLE IF NOT EXISTS orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  status TEXT NOT NULL DEFAULT '결제완료',
+  payment_method TEXT NOT NULL DEFAULT '',
+  total_amount INTEGER NOT NULL,
+  recipient_name TEXT NOT NULL,
+  recipient_phone TEXT NOT NULL,
+  recipient_address TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders(user_id);
+
+-- 주문 상품 스냅샷: 상품명/옵션/가격이 나중에 바뀌어도 과거 주문 내역은 주문 시점 값을
+-- 그대로 보여줘야 하므로 products/product_options를 매번 조인하지 않고 그대로 복사해 둔다.
+CREATE TABLE IF NOT EXISTS order_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL REFERENCES orders(id),
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  product_name TEXT NOT NULL,
+  option_label TEXT NOT NULL,
+  quantity INTEGER NOT NULL,
+  price INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
