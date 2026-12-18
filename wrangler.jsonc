@@ -1,0 +1,30 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "shop",
+	"main": ".open-next/worker.js",
+	"upload_source_maps": true,
+	"compatibility_date": "2026-12-18",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"observability": {
+		"enabled": true
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "shop-db",
+			"database_id": "1e443f33-458a-45dd-8b46-47969aeb903e"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "KV",
+			"id": "2a3940d99ca54fc9a6969f85209353b7"
+		}
+	]
+}
