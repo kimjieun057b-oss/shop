@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import eventsData from '@/data/events.json';
+import { getEventById } from '@/lib/db/events';
 
 import { EventForm } from '../../_components/EventForm';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: '스토어 관리자 · 이벤트 수정',
@@ -15,7 +17,7 @@ type EventEditPageProps = {
 
 export default async function EventEditPage({ params }: EventEditPageProps) {
   const { id } = await params;
-  const event = eventsData.find((item) => item.id === Number(id));
+  const event = await getEventById(Number(id));
 
   if (!event) {
     notFound();
@@ -24,6 +26,7 @@ export default async function EventEditPage({ params }: EventEditPageProps) {
   return (
     <EventForm
       mode="edit"
+      eventId={event.id}
       initialValues={{
         title: event.title,
         thumbnailFileName: event.thumbnailFileName,

@@ -1,8 +1,7 @@
 -- 테이블 첫 생성
 
 -- Cloudflare D1(SQLite)에 그대로 실행하는 원본 DDL. ORM 없이 바인딩(env.DB)으로 직접 쿼리한다.
--- app/(admin)/operate-admin/popups, events 화면의 목업 데이터(data/popups.json, data/events.json)와
--- 필드를 맞춰 정의했다.
+-- app/(admin)/operate-admin/popups, events, notices 화면의 필드를 맞춰 정의했다.
 
 -- 팝업관리: 쇼핑몰 접속 시 노출되는 레이어 팝업.
 -- is_active는 관리자가 직접 켜고 끄는 노출 스위치이고, 실제 노출 여부는
@@ -31,6 +30,17 @@ CREATE TABLE IF NOT EXISTS events (
   start_date TEXT NOT NULL,
   end_date TEXT NOT NULL,
   is_visible INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+-- 공지사항관리: 쇼핑몰에 노출되는 공지사항.
+-- is_pinned인 글은 등록일과 무관하게 목록 상단에 고정 노출된다.
+CREATE TABLE IF NOT EXISTS notices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  is_pinned INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
   updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );

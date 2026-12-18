@@ -32,6 +32,7 @@ import {
 
 import { useAdminToastContext } from '../../_components/admin-toast-context';
 import { EVENTS_PATH } from '../../_components/nav-config';
+import { deleteEventAction, setEventVisibleAction } from '../actions';
 import type { EventListItem, EventProgress } from './types';
 
 const PAGE_SIZE = 10;
@@ -127,18 +128,36 @@ function EventsPageClient({ events: initialEvents }: EventsPageClientProps) {
     setPage(1);
   }
 
-  function handleToggleVisible(event: EventListItem) {
+  async function handleToggleVisible(event: EventListItem) {
+    const nextVisible = !event.isVisible;
     setEvents((prev) =>
-      prev.map((item) => (item.id === event.id ? { ...item, isVisible: !item.isVisible } : item))
+      prev.map((item) => (item.id === event.id ? { ...item, isVisible: nextVisible } : item))
     );
-    showToast(event.isVisible ? '이벤트가 숨김 처리되었습니다.' : '이벤트가 다시 노출됩니다.');
+    showToast(nextVisible ? '이벤트가 다시 노출됩니다.' : '이벤트가 숨김 처리되었습니다.');
+
+    try {
+      await setEventVisibleAction(event.id, nextVisible);
+    } catch {
+      setEvents((prev) =>
+        prev.map((item) => (item.id === event.id ? { ...item, isVisible: event.isVisible } : item))
+      );
+      showToast('처리 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    }
   }
 
-  function handleDeleteConfirm() {
+  async function handleDeleteConfirm() {
     if (!deleteTarget) return;
-    setEvents((prev) => prev.filter((event) => event.id !== deleteTarget.id));
+    const target = deleteTarget;
+    setEvents((prev) => prev.filter((event) => event.id !== target.id));
     showToast('이벤트가 삭제되었습니다.');
     setDeleteTargetId(null);
+
+    try {
+      await deleteEventAction(target.id);
+    } catch {
+      setEvents((prev) => [...prev, target]);
+      showToast('삭제 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    }
   }
 
   return (
@@ -273,10 +292,6 @@ function EventsPageClient({ events: initialEvents }: EventsPageClientProps) {
         </AdminPanelBody>
         <AdminPagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
       </AdminPanel>
-
-      <div className="mt-5 text-right text-sm text-gray-400">
-        ※ data/events.json 기준 예시 데이터이며, 실제 연동 전 UI 확인용입니다.
-      </div>
 
       <Dialog
         open={deleteTarget != null}

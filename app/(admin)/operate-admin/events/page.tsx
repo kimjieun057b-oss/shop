@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
 
-import eventsData from '@/data/events.json';
+import { getEvents } from '@/lib/db/events';
 
 import { EventsPageClient } from './_components/EventsPageClient';
-import type { EventListItem } from './_components/types';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: '스토어 관리자 · 이벤트관리',
 };
 
-export default function EventsPage() {
-  const events: EventListItem[] = eventsData;
+export default async function EventsPage() {
+  const events = await getEvents();
 
   return <EventsPageClient events={events} />;
 }

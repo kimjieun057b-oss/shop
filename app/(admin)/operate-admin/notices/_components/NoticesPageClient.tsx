@@ -37,6 +37,7 @@ import {
 
 import { useAdminToastContext } from '../../_components/admin-toast-context';
 import { NOTICES_PATH } from '../../_components/nav-config';
+import { deleteNoticeAction, setNoticePinnedAction } from '../actions';
 import type { NoticeListItem, PolicyDocument } from './types';
 
 const PAGE_SIZE = 10;
@@ -143,18 +144,36 @@ function NoticesPageClient({ notices: initialNotices }: NoticesPageClientProps) 
     setPage(1);
   }
 
-  function handleTogglePin(notice: NoticeListItem) {
+  async function handleTogglePin(notice: NoticeListItem) {
+    const nextPinned = !notice.isPinned;
     setNotices((prev) =>
-      prev.map((item) => (item.id === notice.id ? { ...item, isPinned: !item.isPinned } : item))
+      prev.map((item) => (item.id === notice.id ? { ...item, isPinned: nextPinned } : item))
     );
-    showToast(notice.isPinned ? '고정이 해제되었습니다.' : '상단에 고정되었습니다.');
+    showToast(nextPinned ? '상단에 고정되었습니다.' : '고정이 해제되었습니다.');
+
+    try {
+      await setNoticePinnedAction(notice.id, nextPinned);
+    } catch {
+      setNotices((prev) =>
+        prev.map((item) => (item.id === notice.id ? { ...item, isPinned: notice.isPinned } : item))
+      );
+      showToast('처리 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    }
   }
 
-  function handleDeleteConfirm() {
+  async function handleDeleteConfirm() {
     if (!deleteTarget) return;
-    setNotices((prev) => prev.filter((notice) => notice.id !== deleteTarget.id));
+    const target = deleteTarget;
+    setNotices((prev) => prev.filter((notice) => notice.id !== target.id));
     showToast('공지사항이 삭제되었습니다.');
     setDeleteTargetId(null);
+
+    try {
+      await deleteNoticeAction(target.id);
+    } catch {
+      setNotices((prev) => [...prev, target]);
+      showToast('삭제 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    }
   }
 
   function handlePolicyFieldChange(
@@ -359,10 +378,6 @@ function NoticesPageClient({ notices: initialNotices }: NoticesPageClientProps) 
         </AdminPanelBody>
         <AdminPagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
       </AdminPanel>
-
-          <div className="mt-5 text-right text-sm text-gray-400">
-            ※ data/notices.json 기준 예시 데이터이며, 실제 연동 전 UI 확인용입니다.
-          </div>
         </>
       )}
 

@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 
@@ -157,11 +158,11 @@ function AdminNavGroup({ item, activeId, expanded, onToggle, onNavigate }: Admin
         <span
           aria-hidden
           className={cn(
-            'ml-auto hidden text-gray-400 transition-transform sm:inline',
+            'ml-auto hidden transition-transform sm:inline-flex',
             expanded && 'rotate-180'
           )}
         >
-          ⌄
+          <Image src="/icons/chevron-down.svg" alt="" width={16} height={16} />
         </span>
       </button>
 

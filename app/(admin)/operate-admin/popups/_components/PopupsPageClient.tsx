@@ -32,6 +32,7 @@ import {
 
 import { useAdminToastContext } from '../../_components/admin-toast-context';
 import { POPUPS_PATH } from '../../_components/nav-config';
+import { deletePopupAction, setPopupActiveAction } from '../actions';
 import type { PopupListItem, PopupStatus } from './types';
 
 const PAGE_SIZE = 10;
@@ -124,18 +125,36 @@ function PopupsPageClient({ popups: initialPopups }: PopupsPageClientProps) {
     setPage(1);
   }
 
-  function handleToggleActive(popup: PopupListItem) {
+  async function handleToggleActive(popup: PopupListItem) {
+    const nextActive = !popup.isActive;
     setPopups((prev) =>
-      prev.map((item) => (item.id === popup.id ? { ...item, isActive: !item.isActive } : item))
+      prev.map((item) => (item.id === popup.id ? { ...item, isActive: nextActive } : item))
     );
-    showToast(popup.isActive ? '팝업 노출이 중지되었습니다.' : '팝업이 다시 노출됩니다.');
+    showToast(nextActive ? '팝업이 다시 노출됩니다.' : '팝업 노출이 중지되었습니다.');
+
+    try {
+      await setPopupActiveAction(popup.id, nextActive);
+    } catch {
+      setPopups((prev) =>
+        prev.map((item) => (item.id === popup.id ? { ...item, isActive: popup.isActive } : item))
+      );
+      showToast('처리 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    }
   }
 
-  function handleDeleteConfirm() {
+  async function handleDeleteConfirm() {
     if (!deleteTarget) return;
-    setPopups((prev) => prev.filter((popup) => popup.id !== deleteTarget.id));
+    const target = deleteTarget;
+    setPopups((prev) => prev.filter((popup) => popup.id !== target.id));
     showToast('팝업이 삭제되었습니다.');
     setDeleteTargetId(null);
+
+    try {
+      await deletePopupAction(target.id);
+    } catch {
+      setPopups((prev) => [...prev, target]);
+      showToast('삭제 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    }
   }
 
   return (
@@ -270,10 +289,6 @@ function PopupsPageClient({ popups: initialPopups }: PopupsPageClientProps) {
         </AdminPanelBody>
         <AdminPagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
       </AdminPanel>
-
-      <div className="mt-5 text-right text-sm text-gray-400">
-        ※ data/popups.json 기준 예시 데이터이며, 실제 연동 전 UI 확인용입니다.
-      </div>
 
       <Dialog
         open={deleteTarget != null}

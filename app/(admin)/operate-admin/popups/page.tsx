@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
 
-import popupsData from '@/data/popups.json';
+import { getPopups } from '@/lib/db/popups';
 
 import { PopupsPageClient } from './_components/PopupsPageClient';
-import type { PopupListItem } from './_components/types';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: '스토어 관리자 · 팝업관리',
 };
 
-export default function PopupsPage() {
-  const popups: PopupListItem[] = popupsData;
+export default async function PopupsPage() {
+  const popups = await getPopups();
 
   return <PopupsPageClient popups={popups} />;
 }

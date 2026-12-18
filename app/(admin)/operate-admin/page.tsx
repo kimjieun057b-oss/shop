@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 
 import { Button } from '@/components/common/Button';
@@ -126,7 +127,8 @@ export default function OperateAdminDashboardPage() {
                 showToast('현재 데모는 오늘 기준 예시 데이터를 표시합니다.')
               }
             >
-              ▦ 오늘 · 2026.12.09 ⌄
+              ▦ 오늘 · 2026.12.09
+              <Image src="/icons/chevron-down.svg" alt="" width={16} height={16} aria-hidden />
             </Button>
             <Button
               variant="outline"

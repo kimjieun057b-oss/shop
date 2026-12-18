@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import noticesData from '@/data/notices.json';
+import { getNoticeById } from '@/lib/db/notices';
 
 import { NoticeForm } from '../../_components/NoticeForm';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: '스토어 관리자 · 공지사항 수정',
@@ -15,7 +17,7 @@ type NoticeEditPageProps = {
 
 export default async function NoticeEditPage({ params }: NoticeEditPageProps) {
   const { id } = await params;
-  const notice = noticesData.find((item) => item.id === Number(id));
+  const notice = await getNoticeById(Number(id));
 
   if (!notice) {
     notFound();
@@ -24,6 +26,7 @@ export default async function NoticeEditPage({ params }: NoticeEditPageProps) {
   return (
     <NoticeForm
       mode="edit"
+      noticeId={notice.id}
       initialValues={{
         title: notice.title,
         content: notice.content,

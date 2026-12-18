@@ -1,6 +1,7 @@
 'use client';
 
 import { Menu } from '@base-ui/react/menu';
+import Image from 'next/image';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 
@@ -20,11 +21,12 @@ import {
 function AdminProfileMenu({ onLogout }: { onLogout: () => void }) {
   return (
     <Menu.Root>
-      <Menu.Trigger className="flex items-center outline-none select-none">
-        <span className="mr-1.75 flex size-7.25 items-center justify-center rounded-full bg-gray-100">
+      <Menu.Trigger className="flex items-center gap-1 outline-none select-none">
+        <span className="mr-0.75 flex size-7.25 items-center justify-center rounded-full bg-gray-100">
           ●
         </span>
-        관리자&nbsp;⌄
+        관리자
+        <Image src="/icons/chevron-down.svg" alt="" width={16} height={16} aria-hidden />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
@@ -102,7 +104,7 @@ function AdminShellClient({ children }: { children: ReactNode }) {
                 </small>
                 브랜드 스토어
               </div>
-              <span className="text-gray-400">⌄</span>
+              <Image src="/icons/chevron-down.svg" alt="" width={16} height={16} aria-hidden />
             </div>
           }
           sections={ADMIN_NAV_SECTIONS}

@@ -19,6 +19,7 @@ import {
 
 import { useAdminToastContext } from '../../_components/admin-toast-context';
 import { EVENTS_PATH } from '../../_components/nav-config';
+import { createEventAction, updateEventAction } from '../actions';
 import type { EventFormValues } from './types';
 
 const EMPTY_FORM: EventFormValues = {
@@ -32,15 +33,17 @@ const EMPTY_FORM: EventFormValues = {
 
 type EventFormProps = {
   mode: 'create' | 'edit';
+  eventId?: number;
   initialValues?: EventFormValues;
 };
 
-function EventForm({ mode, initialValues }: EventFormProps) {
+function EventForm({ mode, eventId, initialValues }: EventFormProps) {
   const router = useRouter();
   const { showToast } = useAdminToastContext();
   const [values, setValues] = useState<EventFormValues>(initialValues ?? EMPTY_FORM);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit() {
+  async function handleSubmit() {
     const title = values.title.trim();
     const content = values.content.trim();
 
@@ -53,8 +56,21 @@ function EventForm({ mode, initialValues }: EventFormProps) {
       return;
     }
 
-    showToast(mode === 'create' ? '이벤트가 등록되었습니다.' : '이벤트가 수정되었습니다.');
-    router.push(EVENTS_PATH);
+    setIsSubmitting(true);
+    try {
+      if (mode === 'create') {
+        await createEventAction(values);
+      } else if (eventId != null) {
+        await updateEventAction(eventId, values);
+      }
+      showToast(mode === 'create' ? '이벤트가 등록되었습니다.' : '이벤트가 수정되었습니다.');
+      router.push(EVENTS_PATH);
+      router.refresh();
+    } catch {
+      showToast('저장 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -159,12 +175,10 @@ function EventForm({ mode, initialValues }: EventFormProps) {
         <Button variant="outline" nativeButton={false} render={<Link href={EVENTS_PATH} />}>
           취소
         </Button>
-        <Button onClick={handleSubmit}>{mode === 'create' ? '등록' : '수정 저장'}</Button>
+        <Button onClick={handleSubmit} disabled={isSubmitting}>
+          {mode === 'create' ? '등록' : '수정 저장'}
+        </Button>
       </AdminFormActions>
-
-      <div className="mt-5 text-right text-sm text-gray-400">
-        ※ 데모 화면이며, {mode === 'create' ? '등록' : '수정'} 내용은 실제로 저장되지 않습니다.
-      </div>
     </>
   );
 }
