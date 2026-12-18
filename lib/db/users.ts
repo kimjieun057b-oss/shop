@@ -63,5 +63,44 @@ async function createUser(input: CreateUserInput): Promise<User> {
   return toUser(row!);
 }
 
-export { createUser, findUserByEmail, findUserById };
+async function getUserPasswordHash(id: number): Promise<string | null> {
+  const db = await getDb();
+  const row = await db
+    .prepare('SELECT password_hash FROM users WHERE id = ?')
+    .bind(id)
+    .first<{ password_hash: string }>();
+  return row?.password_hash ?? null;
+}
+
+type UpdateUserProfileInput = {
+  name: string;
+  phone: string;
+};
+
+async function updateUserProfile(id: number, input: UpdateUserProfileInput): Promise<User> {
+  const db = await getDb();
+  const row = await db
+    .prepare(
+      `UPDATE users SET name = ?, phone = ? WHERE id = ?
+       RETURNING id, email, name, phone, status, created_at`
+    )
+    .bind(input.name, input.phone, id)
+    .first<UserRow>();
+
+  return toUser(row!);
+}
+
+async function updateUserPassword(id: number, passwordHash: string): Promise<void> {
+  const db = await getDb();
+  await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(passwordHash, id).run();
+}
+
+export {
+  createUser,
+  findUserByEmail,
+  findUserById,
+  getUserPasswordHash,
+  updateUserPassword,
+  updateUserProfile,
+};
 export type { User };

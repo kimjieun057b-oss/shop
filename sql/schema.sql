@@ -149,3 +149,19 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
+
+-- 배송지록: 마이페이지에서 회원이 직접 등록/수정/삭제하는 배송지 목록.
+-- is_default는 회원당 최대 1개만 1이어야 하며, 애플리케이션에서 기본배송지를
+-- 지정할 때 같은 user_id의 기존 기본배송지를 먼저 0으로 내린 뒤 지정한다.
+CREATE TABLE IF NOT EXISTS addresses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  label TEXT NOT NULL DEFAULT '',
+  recipient_name TEXT NOT NULL,
+  recipient_phone TEXT NOT NULL,
+  address TEXT NOT NULL,
+  is_default INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+CREATE INDEX IF NOT EXISTS idx_addresses_user_id ON addresses(user_id);

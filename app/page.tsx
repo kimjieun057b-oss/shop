@@ -15,6 +15,9 @@ export default async function Home() {
         <>
           <p className="text-gray-700">{user.name}님, 환영합니다.</p>
           <div className="flex gap-3">
+            <Button nativeButton={false} render={<Link href="/mypage" />} size="small" variant="outline">
+              마이페이지
+            </Button>
             <Button nativeButton={false} render={<Link href="/cart" />} size="small">
               장바구니
             </Button>

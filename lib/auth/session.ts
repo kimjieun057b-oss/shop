@@ -42,6 +42,21 @@ async function getSessionUser(): Promise<SessionUser | null> {
   return JSON.parse(raw) as SessionUser;
 }
 
+async function updateSessionUser(patch: Partial<Omit<SessionUser, 'id'>>): Promise<void> {
+  const cookieStore = await cookies();
+  const sessionId = cookieStore.get(SESSION_COOKIE)?.value;
+  if (!sessionId) return;
+
+  const kv = await getKv();
+  const raw = await kv.get(`${SESSION_KV_PREFIX}${sessionId}`);
+  if (!raw) return;
+
+  const current = JSON.parse(raw) as SessionUser;
+  await kv.put(`${SESSION_KV_PREFIX}${sessionId}`, JSON.stringify({ ...current, ...patch }), {
+    expirationTtl: SESSION_TTL_SECONDS,
+  });
+}
+
 async function destroySession(): Promise<void> {
   const cookieStore = await cookies();
   const sessionId = cookieStore.get(SESSION_COOKIE)?.value;
@@ -54,5 +69,5 @@ async function destroySession(): Promise<void> {
   cookieStore.delete(SESSION_COOKIE);
 }
 
-export { createSession, destroySession, getSessionUser };
+export { createSession, destroySession, getSessionUser, updateSessionUser };
 export type { SessionUser };

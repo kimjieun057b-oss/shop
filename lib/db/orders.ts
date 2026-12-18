@@ -55,9 +55,14 @@ function toOrderItem(row: OrderItemDbRow): OrderItem {
   return { name: row.product_name, option: row.option_label, quantity: row.quantity, price: row.price };
 }
 
+// "상품명" 또는 "상품명 외 N건" 형태의 목록용 요약 문구.
+function summarizeItemNames(items: OrderItem[]): string {
+  return items.length <= 1 ? (items[0]?.name ?? '') : `${items[0].name} 외 ${items.length - 1}건`;
+}
+
 function toOrderRow(order: OrderDbRow & { user_name: string; user_phone: string }, itemRows: OrderItemDbRow[]): OrderRow {
   const items = itemRows.map(toOrderItem);
-  const product = items.length <= 1 ? (items[0]?.name ?? '') : `${items[0].name} 외 ${items.length - 1}건`;
+  const product = summarizeItemNames(items);
 
   return {
     id: order.id,
@@ -139,6 +144,55 @@ async function getOrderById(userId: number, orderId: number): Promise<OrderDetai
     createdAt: order.created_at,
     items: itemRows.map(toOrderItem),
   };
+}
+
+export type UserOrderSummary = {
+  id: number;
+  orderNo: string;
+  status: OrderStatus;
+  itemsSummary: string;
+  totalAmount: number;
+  date: string;
+};
+
+// 마이페이지 주문내역 목록용. 배송지 등 상세 정보는 getOrderById에서 개별 조회한다.
+async function getOrdersForUser(userId: number): Promise<UserOrderSummary[]> {
+  const db = await getDb();
+  const { results: orders } = await db
+    .prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC')
+    .bind(userId)
+    .all<OrderDbRow>();
+
+  if (orders.length === 0) return [];
+
+  const { results: allItems } = await db
+    .prepare(
+      `SELECT oi.* FROM order_items oi
+       JOIN orders o ON o.id = oi.order_id
+       WHERE o.user_id = ?
+       ORDER BY oi.id ASC`
+    )
+    .bind(userId)
+    .all<OrderItemDbRow>();
+
+  const itemsByOrderId = new Map<number, OrderItemDbRow[]>();
+  for (const item of allItems) {
+    const list = itemsByOrderId.get(item.order_id) ?? [];
+    list.push(item);
+    itemsByOrderId.set(item.order_id, list);
+  }
+
+  return orders.map((order) => {
+    const items = (itemsByOrderId.get(order.id) ?? []).map(toOrderItem);
+    return {
+      id: order.id,
+      orderNo: formatOrderNo(order.id, order.created_at),
+      status: order.status,
+      itemsSummary: summarizeItemNames(items),
+      totalAmount: order.total_amount,
+      date: formatOrderDate(order.created_at),
+    };
+  });
 }
 
 type CreateOrderItemInput = { productOptionId: number; quantity: number };
@@ -251,4 +305,4 @@ async function createOrder(input: CreateOrderInput): Promise<number> {
   return orderId;
 }
 
-export { createOrder, getOrderById, getOrdersForAdmin, updateOrderStatus };
+export { createOrder, getOrderById, getOrdersForAdmin, getOrdersForUser, updateOrderStatus };
