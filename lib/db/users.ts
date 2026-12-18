@@ -1,0 +1,61 @@
+import { getDb } from '@/lib/cloudflare';
+
+type UserRow = {
+  id: number;
+  email: string;
+  password_hash: string;
+  name: string;
+  phone: string;
+  status: string;
+  created_at: string;
+};
+
+type User = {
+  id: number;
+  email: string;
+  name: string;
+  phone: string;
+  status: string;
+  createdAt: string;
+};
+
+function toUser(row: UserRow): User {
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    phone: row.phone,
+    status: row.status,
+    createdAt: row.created_at,
+  };
+}
+
+async function findUserByEmail(email: string): Promise<(User & { passwordHash: string }) | null> {
+  const db = await getDb();
+  const row = await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first<UserRow>();
+  return row ? { ...toUser(row), passwordHash: row.password_hash } : null;
+}
+
+type CreateUserInput = {
+  email: string;
+  passwordHash: string;
+  name: string;
+  phone: string;
+};
+
+async function createUser(input: CreateUserInput): Promise<User> {
+  const db = await getDb();
+  const row = await db
+    .prepare(
+      `INSERT INTO users (email, password_hash, name, phone)
+       VALUES (?, ?, ?, ?)
+       RETURNING id, email, name, phone, status, created_at`
+    )
+    .bind(input.email, input.passwordHash, input.name, input.phone)
+    .first<UserRow>();
+
+  return toUser(row!);
+}
+
+export { createUser, findUserByEmail };
+export type { User };

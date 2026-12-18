@@ -1,7 +1,19 @@
 -- 테이블 첫 생성
 
 -- Cloudflare D1(SQLite)에 그대로 실행하는 원본 DDL. ORM 없이 바인딩(env.DB)으로 직접 쿼리한다.
--- app/(admin)/operate-admin/popups, events, notices 화면의 필드를 맞춰 정의했다.
+-- app/(admin)/operate-admin/popups, events, notices 화면과 회원가입/로그인 화면의 필드를 맞춰 정의했다.
+
+-- 회원(고객) 계정. password_hash는 "iterations:salt:hash"(PBKDF2, 각 hex) 형식으로 저장한다.
+-- status는 관리자 회원관리에서 변경하는 정상/정지/탈퇴 상태값이다.
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT '정상',
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
 
 -- 팝업관리: 쇼핑몰 접속 시 노출되는 레이어 팝업.
 -- is_active는 관리자가 직접 켜고 끄는 노출 스위치이고, 실제 노출 여부는
