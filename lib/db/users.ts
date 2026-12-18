@@ -8,6 +8,7 @@ type UserRow = {
   phone: string;
   status: string;
   created_at: string;
+  last_login_at: string | null;
 };
 
 type User = {
@@ -95,12 +96,24 @@ async function updateUserPassword(id: number, passwordHash: string): Promise<voi
   await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(passwordHash, id).run();
 }
 
+async function updateUserStatus(id: number, status: string): Promise<void> {
+  const db = await getDb();
+  await db.prepare('UPDATE users SET status = ? WHERE id = ?').bind(status, id).run();
+}
+
+async function updateLastLogin(id: number): Promise<void> {
+  const db = await getDb();
+  await db.prepare('UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?').bind(id).run();
+}
+
 export {
   createUser,
   findUserByEmail,
   findUserById,
   getUserPasswordHash,
+  updateLastLogin,
   updateUserPassword,
   updateUserProfile,
+  updateUserStatus,
 };
 export type { User };

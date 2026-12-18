@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { hashPassword, verifyPassword } from '@/lib/auth/password';
 import { createSession, destroySession } from '@/lib/auth/session';
-import { createUser, findUserByEmail } from '@/lib/db/users';
+import { createUser, findUserByEmail, updateLastLogin } from '@/lib/db/users';
 
 type AuthActionState = {
   error?: string;
@@ -54,6 +54,7 @@ async function signupAction(_prevState: AuthActionState, formData: FormData): Pr
   const passwordHash = await hashPassword(password);
   const user = await createUser({ email, passwordHash, name, phone });
   await createSession({ id: user.id, email: user.email, name: user.name });
+  await updateLastLogin(user.id);
 
   redirect('/');
 }
@@ -74,8 +75,15 @@ async function loginAction(_prevState: AuthActionState, formData: FormData): Pro
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
     return { error: '이메일 또는 비밀번호가 올바르지 않습니다.' };
   }
+  if (user.status === '정지') {
+    return { error: '정지된 계정입니다. 고객센터에 문의해 주세요.' };
+  }
+  if (user.status === '탈퇴') {
+    return { error: '탈퇴 처리된 계정입니다.' };
+  }
 
   await createSession({ id: user.id, email: user.email, name: user.name });
+  await updateLastLogin(user.id);
 
   redirect('/');
 }

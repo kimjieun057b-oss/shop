@@ -1,0 +1,36 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+
+import { getSessionUser } from '@/lib/auth/session';
+import { getOrdersForUser } from '@/lib/db/orders';
+
+import { NewInquiryForm } from './_components/NewInquiryForm';
+
+export const metadata: Metadata = {
+  title: '1:1 문의하기',
+};
+
+export const dynamic = 'force-dynamic';
+
+export default async function NewInquiryPage() {
+  const user = await getSessionUser();
+  if (!user) {
+    redirect('/login');
+  }
+
+  const orders = await getOrdersForUser(user.id);
+
+  return (
+    <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">1:1 문의하기</h1>
+        <Link href="/mypage/inquiries" className="text-sm text-gray-500 underline">
+          목록으로
+        </Link>
+      </div>
+
+      <NewInquiryForm orders={orders.map((order) => ({ id: order.id, label: `${order.orderNo} · ${order.itemsSummary}` }))} />
+    </main>
+  );
+}

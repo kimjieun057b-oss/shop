@@ -56,6 +56,15 @@ export default async function MyPage() {
             →
           </span>
         </Link>
+        <Link
+          href="/mypage/inquiries"
+          className="flex items-center justify-between px-4.5 py-4 text-sm font-medium text-gray-800 hover:bg-gray-50"
+        >
+          1:1 문의
+          <span aria-hidden className="text-gray-400">
+            →
+          </span>
+        </Link>
       </nav>
     </main>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
@@ -36,6 +37,7 @@ import {
 } from '@/components/domain/admin';
 
 import { useAdminToastContext } from '../../_components/admin-toast-context';
+import { updateMemberStatusAction } from '../actions';
 import type { MemberListItem, MemberStatus } from './types';
 
 const PAGE_SIZE = 10;
@@ -61,6 +63,7 @@ type MembersPageClientProps = {
 };
 
 function MembersPageClient({ members: initialMembers }: MembersPageClientProps) {
+  const router = useRouter();
   const { showToast } = useAdminToastContext();
 
   const [members, setMembers] = useState<MemberListItem[]>(initialMembers);
@@ -129,7 +132,7 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
     setDetailMemberId(null);
   }
 
-  function handleStatusSave() {
+  async function handleStatusSave() {
     if (!detailMember) return;
 
     if (pendingStatus === detailMember.status) {
@@ -137,6 +140,7 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
       return;
     }
 
+    const prevStatus = detailMember.status;
     setMembers((prev) =>
       prev.map((member) =>
         member.id === detailMember.id ? { ...member, status: pendingStatus } : member
@@ -144,6 +148,17 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
     );
     showToast(`${detailMember.name} 회원의 상태가 '${pendingStatus}'(으)로 변경되었습니다.`);
     closeDetail();
+
+    try {
+      await updateMemberStatusAction(detailMember.id, pendingStatus);
+    } catch {
+      setMembers((prev) =>
+        prev.map((member) =>
+          member.id === detailMember.id ? { ...member, status: prevStatus } : member
+        )
+      );
+      showToast('상태 변경 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    }
   }
 
   return (
@@ -155,7 +170,10 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
           <Button
             variant="outline"
             size="small"
-            onClick={() => showToast('회원 목록을 새로고침했습니다.')}
+            onClick={() => {
+              router.refresh();
+              showToast('회원 목록을 새로고침했습니다.');
+            }}
           >
             ↻ 새로고침
           </Button>
@@ -279,10 +297,6 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
         <AdminPagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
       </AdminPanel>
 
-      <div className="mt-5 text-right text-sm text-gray-400">
-        ※ data/members.json 기준 예시 데이터이며, 실제 연동 전 UI 확인용입니다.
-      </div>
-
       <Dialog
         open={detailMember != null}
         onOpenChange={(open) => {
@@ -324,9 +338,15 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
                   <div className="col-span-2">
                     <dt className="mb-1 text-sm text-gray-400">기본 배송지</dt>
                     <dd className="text-gray-800">
-                      {detailMember.defaultAddress.recipient} · {detailMember.defaultAddress.phone}
-                      <br />
-                      {detailMember.defaultAddress.address}
+                      {detailMember.defaultAddress ? (
+                        <>
+                          {detailMember.defaultAddress.recipient} · {detailMember.defaultAddress.phone}
+                          <br />
+                          {detailMember.defaultAddress.address}
+                        </>
+                      ) : (
+                        <span className="text-gray-400">등록된 배송지가 없습니다.</span>
+                      )}
                     </dd>
                   </div>
                 </dl>

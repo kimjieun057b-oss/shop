@@ -18,5 +18,5 @@ export type MemberListItem = {
   lastLoginAt: string;
   orderCount: number;
   totalSpent: number;
-  defaultAddress: MemberAddress;
+  defaultAddress: MemberAddress | null;
 };

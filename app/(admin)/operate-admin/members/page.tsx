@@ -1,19 +1,17 @@
 import type { Metadata } from 'next';
 
-import membersData from '@/data/members.json';
+import { getMembersForAdmin } from '@/lib/db/members';
 
 import { MembersPageClient } from './_components/MembersPageClient';
-import type { MemberListItem, MemberStatus } from './_components/types';
 
 export const metadata: Metadata = {
   title: '스토어 관리자 · 회원관리',
 };
 
-export default function MembersPage() {
-  const members: MemberListItem[] = membersData.map((member) => ({
-    ...member,
-    status: member.status as MemberStatus,
-  }));
+export const dynamic = 'force-dynamic';
+
+export default async function MembersPage() {
+  const members = await getMembersForAdmin();
 
   return <MembersPageClient members={members} />;
 }

@@ -4,7 +4,9 @@
 -- app/(admin)/operate-admin/popups, events, notices 화면과 회원가입/로그인 화면의 필드를 맞춰 정의했다.
 
 -- 회원(고객) 계정. password_hash는 "iterations:salt:hash"(PBKDF2, 각 hex) 형식으로 저장한다.
--- status는 관리자 회원관리에서 변경하는 정상/정지/탈퇴 상태값이다.
+-- status는 관리자 회원관리에서 변경하는 정상/정지/탈퇴 상태값이며, 정지·탈퇴 상태는 로그인을 막는다.
+-- last_login_at은 로그인(가입 직후 자동 로그인 포함) 성공 시마다 갱신되고, 로그인 이력이
+-- 없으면 NULL이다.
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email TEXT NOT NULL UNIQUE,
@@ -12,7 +14,8 @@ CREATE TABLE IF NOT EXISTS users (
   name TEXT NOT NULL,
   phone TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT '정상',
-  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  last_login_at TEXT
 );
 
 -- 팝업관리: 쇼핑몰 접속 시 노출되는 레이어 팝업.
@@ -121,6 +124,8 @@ CREATE INDEX IF NOT EXISTS idx_cart_items_user_id ON cart_items(user_id);
 -- 주문관리: 결제(토스페이먼츠) 연동 전 단계라 payment_method는 결제수단 라벨만 저장하고,
 -- 실제 결제 승인 없이 주문 생성 즉시 '결제완료' 상태로 둔다. 주문번호는 저장하지 않고
 -- id/created_at으로부터 화면에서 계산해 만든다(예: 20261218-00005).
+-- carrier/tracking_number는 배송관리 화면에서 관리자가 입력하는 택배사/운송장번호다.
+-- 주문 상태가 '배송준비'일 때는 비어 있을 수 있고, '발송 처리' 시점에 채워진다.
 CREATE TABLE IF NOT EXISTS orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),
@@ -130,6 +135,8 @@ CREATE TABLE IF NOT EXISTS orders (
   recipient_name TEXT NOT NULL,
   recipient_phone TEXT NOT NULL,
   recipient_address TEXT NOT NULL,
+  carrier TEXT NOT NULL DEFAULT '',
+  tracking_number TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
   updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
@@ -165,3 +172,21 @@ CREATE TABLE IF NOT EXISTS addresses (
 );
 
 CREATE INDEX IF NOT EXISTS idx_addresses_user_id ON addresses(user_id);
+
+-- CS 문의(1:1 문의): 마이페이지에서 회원이 직접 작성하고, CS관리 화면에서 관리자가 답변한다.
+-- order_id는 특정 주문과 연관된 문의(교환/환불 등)일 때만 채워지는 선택 값이다.
+-- replied_at은 최초 답변 등록 시각으로 고정하고, 이후 답변 내용을 수정해도 바뀌지 않는다.
+CREATE TABLE IF NOT EXISTS cs_inquiries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  order_id INTEGER REFERENCES orders(id),
+  type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT '답변대기',
+  admin_reply TEXT,
+  replied_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+CREATE INDEX IF NOT EXISTS idx_cs_inquiries_user_id ON cs_inquiries(user_id);

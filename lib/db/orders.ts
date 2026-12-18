@@ -1,6 +1,7 @@
 import { getDb } from '@/lib/cloudflare';
 
 import type { OrderItem, OrderRow, OrderStatus } from '@/app/(admin)/operate-admin/orders/_components/types';
+import type { ShippingRow, ShipStatus } from '@/app/(admin)/operate-admin/shipping/_components/types';
 
 type OrderDbRow = {
   id: number;
@@ -11,6 +12,8 @@ type OrderDbRow = {
   recipient_name: string;
   recipient_phone: string;
   recipient_address: string;
+  carrier: string;
+  tracking_number: string;
   created_at: string;
   updated_at: string;
 };
@@ -116,6 +119,73 @@ async function updateOrderStatus(id: number, status: OrderStatus): Promise<void>
     .prepare('UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
     .bind(status, id)
     .run();
+}
+
+function toShippingRow(order: OrderDbRow & { user_name: string }, itemRows: OrderItemDbRow[]): ShippingRow {
+  const items = itemRows.map(toOrderItem);
+
+  return {
+    id: order.id,
+    no: formatOrderNo(order.id, order.created_at),
+    name: order.user_name,
+    date: formatOrderDate(order.created_at),
+    carrier: order.carrier,
+    tracking: order.tracking_number,
+    status: order.status as ShipStatus,
+    product: summarizeItemNames(items),
+  };
+}
+
+// 배송관리 화면용. 결제완료/취소요청/환불완료 등 배송 단계 이전·이후 주문은 제외한다.
+async function getShippingOrders(): Promise<ShippingRow[]> {
+  const db = await getDb();
+  const { results: orders } = await db
+    .prepare(
+      `SELECT o.*, u.name AS user_name
+       FROM orders o
+       JOIN users u ON u.id = o.user_id
+       WHERE o.status IN ('배송준비', '배송중', '배송완료')
+       ORDER BY o.id DESC`
+    )
+    .all<OrderDbRow & { user_name: string }>();
+
+  if (orders.length === 0) return [];
+
+  const { results: allItems } = await db
+    .prepare(
+      `SELECT oi.* FROM order_items oi
+       JOIN orders o ON o.id = oi.order_id
+       WHERE o.status IN ('배송준비', '배송중', '배송완료')
+       ORDER BY oi.id ASC`
+    )
+    .all<OrderItemDbRow>();
+
+  const itemsByOrderId = new Map<number, OrderItemDbRow[]>();
+  for (const item of allItems) {
+    const list = itemsByOrderId.get(item.order_id) ?? [];
+    list.push(item);
+    itemsByOrderId.set(item.order_id, list);
+  }
+
+  return orders.map((order) => toShippingRow(order, itemsByOrderId.get(order.id) ?? []));
+}
+
+// '배송준비' 상태인 주문에 택배사/운송장번호를 입력하고 '배송중'으로 전환한다.
+// 이미 처리된(상태가 바뀐) 주문에 중복 적용되지 않도록 WHERE에 상태를 함께 건다.
+async function shipOrder(id: number, carrier: string, trackingNumber: string): Promise<void> {
+  const db = await getDb();
+  const updated = await db
+    .prepare(
+      `UPDATE orders SET carrier = ?, tracking_number = ?, status = '배송중', updated_at = CURRENT_TIMESTAMP
+       WHERE id = ? AND status = '배송준비'
+       RETURNING id`
+    )
+    .bind(carrier, trackingNumber, id)
+    .first<{ id: number }>();
+
+  if (!updated) {
+    throw new Error('이미 처리되었거나 발송할 수 없는 주문입니다.');
+  }
 }
 
 // 쇼핑몰 주문완료 화면용. 본인 주문이 아니면(= user_id 불일치) null을 반환한다.
@@ -305,4 +375,13 @@ async function createOrder(input: CreateOrderInput): Promise<number> {
   return orderId;
 }
 
-export { createOrder, getOrderById, getOrdersForAdmin, getOrdersForUser, updateOrderStatus };
+export {
+  createOrder,
+  formatOrderNo,
+  getOrderById,
+  getOrdersForAdmin,
+  getOrdersForUser,
+  getShippingOrders,
+  shipOrder,
+  updateOrderStatus,
+};

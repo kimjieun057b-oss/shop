@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
@@ -36,6 +37,7 @@ import {
 } from '@/components/domain/admin';
 
 import { useAdminToastContext } from '../../_components/admin-toast-context';
+import { replyToInquiryAction } from '../actions';
 import type { CSInquiryListItem, CSInquiryStatus, CSInquiryType } from './types';
 
 const PAGE_SIZE = 10;
@@ -68,6 +70,7 @@ type CsPageClientProps = {
 };
 
 function CsPageClient({ inquiries: initialInquiries }: CsPageClientProps) {
+  const router = useRouter();
   const { showToast } = useAdminToastContext();
 
   const [inquiries, setInquiries] = useState<CSInquiryListItem[]>(initialInquiries);
@@ -139,7 +142,7 @@ function CsPageClient({ inquiries: initialInquiries }: CsPageClientProps) {
     setReplyDraft('');
   }
 
-  function handleReplySubmit() {
+  async function handleReplySubmit() {
     if (!detailInquiry) return;
 
     if (replyDraft.trim().length === 0) {
@@ -147,16 +150,25 @@ function CsPageClient({ inquiries: initialInquiries }: CsPageClientProps) {
       return;
     }
 
+    const prevInquiries = inquiries;
     const repliedAt = detailInquiry.repliedAt ?? detailInquiry.createdAt;
+    const reply = replyDraft.trim();
     setInquiries((prev) =>
       prev.map((inquiry) =>
         inquiry.id === detailInquiry.id
-          ? { ...inquiry, status: '답변완료', adminReply: replyDraft.trim(), repliedAt }
+          ? { ...inquiry, status: '답변완료', adminReply: reply, repliedAt }
           : inquiry
       )
     );
-    showToast('답변이 등록되었습니다.');
     closeDetail();
+
+    const result = await replyToInquiryAction(detailInquiry.id, reply);
+    if (result.error) {
+      setInquiries(prevInquiries);
+      showToast(result.error);
+      return;
+    }
+    showToast('답변이 등록되었습니다.');
   }
 
   return (
@@ -168,7 +180,10 @@ function CsPageClient({ inquiries: initialInquiries }: CsPageClientProps) {
           <Button
             variant="outline"
             size="small"
-            onClick={() => showToast('문의 목록을 새로고침했습니다.')}
+            onClick={() => {
+              router.refresh();
+              showToast('문의 목록을 새로고침했습니다.');
+            }}
           >
             ↻ 새로고침
           </Button>
@@ -302,10 +317,6 @@ function CsPageClient({ inquiries: initialInquiries }: CsPageClientProps) {
         </AdminPanelBody>
         <AdminPagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
       </AdminPanel>
-
-      <div className="mt-5 text-right text-sm text-gray-400">
-        ※ data/cs-inquiries.json 기준 예시 데이터이며, 실제 연동 전 UI 확인용입니다.
-      </div>
 
       <Dialog
         open={detailInquiry != null}
