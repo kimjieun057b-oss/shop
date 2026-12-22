@@ -2,12 +2,13 @@
 
 import { Menu } from '@base-ui/react/menu';
 import Image from 'next/image';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { AdminSidebar, AdminToast, AdminTopbar } from '@/components/domain/admin';
 import { useAdminToast } from '@/hooks/useAdminToast';
 
+import { adminLogoutAction } from '../login/_actions';
 import { AdminToastProvider } from './admin-toast-context';
 import {
   ADMIN_NAV_SECTIONS,
@@ -49,7 +50,6 @@ function AdminProfileMenu({ onLogout }: { onLogout: () => void }) {
 // (데모의 activate()/notify() 스텁 동작과 동일).
 function AdminShellClient({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { message, showToast } = useAdminToast();
 
@@ -64,10 +64,8 @@ function AdminShellClient({ children }: { children: ReactNode }) {
     }
   };
 
-  // 실제 세션은 없는 데모 환경이라, 로그아웃은 안내 토스트 후 로그인 화면으로 보낸다.
-  const handleLogout = () => {
-    showToast('로그아웃되었습니다.');
-    router.push(LOGIN_PATH);
+  const handleLogout = async () => {
+    await adminLogoutAction();
   };
 
   // 로그인 화면은 사이드바·탑바 없이 단독 페이지로 보여준다.

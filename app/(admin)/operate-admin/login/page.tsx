@@ -1,35 +1,20 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useActionState, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CheckBox } from '@/components/common/CheckBox';
 import { Input } from '@/components/common/Input';
 import { AdminFormField } from '@/components/domain/admin';
 
-import { useAdminToastContext } from '../_components/admin-toast-context';
-import { DASHBOARD_PATH } from '../_components/nav-config';
+import { adminLoginAction } from './_actions';
+import type { AdminAuthActionState } from './_actions';
+
+const INITIAL_STATE: AdminAuthActionState = {};
 
 export default function AdminLoginPage() {
-  const router = useRouter();
-  const { showToast } = useAdminToastContext();
-
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [state, formAction, isSubmitting] = useActionState(adminLoginAction, INITIAL_STATE);
   const [keepSignedIn, setKeepSignedIn] = useState(true);
-  const [isSubmitting, setSubmitting] = useState(false);
-
-  function handleSubmit() {
-    if (!email.trim() || !password.trim()) {
-      showToast('이메일과 비밀번호를 입력해 주세요.');
-      return;
-    }
-
-    setSubmitting(true);
-    showToast('로그인되었습니다.');
-    router.push(DASHBOARD_PATH);
-  }
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
@@ -49,32 +34,26 @@ export default function AdminLoginPage() {
         </div>
 
         <div className="rounded-md border border-gray-200 bg-white p-6">
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              handleSubmit();
-            }}
-          >
+          <form className="flex flex-col gap-4" action={formAction}>
             <AdminFormField label="이메일" required>
               <Input
+                name="email"
                 size="small"
                 type="email"
                 autoComplete="username"
                 placeholder="예) owner@brandstore.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                required
               />
             </AdminFormField>
 
             <AdminFormField label="비밀번호" required>
               <Input
+                name="password"
                 size="small"
                 type="password"
                 autoComplete="current-password"
                 placeholder="비밀번호를 입력하세요"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                required
               />
             </AdminFormField>
 
@@ -84,15 +63,13 @@ export default function AdminLoginPage() {
               onCheckedChange={setKeepSignedIn}
             />
 
+            {state.error && <p className="text-sm text-system-alert">{state.error}</p>}
+
             <Button type="submit" size="large" className="w-full" disabled={isSubmitting}>
-              로그인
+              {isSubmitting ? '로그인 중...' : '로그인'}
             </Button>
           </form>
         </div>
-
-        <p className="mt-5 text-center text-sm text-gray-400">
-          ※ 데모 화면이며, 이메일·비밀번호를 입력하면 실제 인증 없이 대시보드로 이동합니다.
-        </p>
       </div>
     </div>
   );
