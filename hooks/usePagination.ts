@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 interface UsePaginationOptions {
   initialPage?: number; // 시작 페이지 번호 (기본값: 1)
@@ -14,16 +14,16 @@ export function usePagination<T>( //<T>: 어떤 형태의 배열
 ) {
   const { initialPage = 1, resetOnDataChange = true, onPageChange: onChange } = options;
   const [currentPage, setCurrentPage] = useState(initialPage);
+  const totalCount = data.length;
 
   // 검색어나 카테고리 변경 등으로 데이터 "개수"가 달라졌을 때만 첫페이지로 되돌림
   // (data는 참조라서 같은 필터 조건이어도 refetch/부분 업데이트 시 매번 새 배열이 되므로
   //  totalCount로만 판단해야 분류 수정 등으로 페이지가 임의로 리셋되지 않음)
-  useEffect(() => {
-    if (resetOnDataChange) setCurrentPage(initialPage);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.length, initialPage, resetOnDataChange]);
-
-  const totalCount = data.length;
+  const [prevTotalCount, setPrevTotalCount] = useState(totalCount);
+  if (resetOnDataChange && totalCount !== prevTotalCount) {
+    setPrevTotalCount(totalCount);
+    setCurrentPage(initialPage);
+  }
   const totalPages = Math.max(1, Math.ceil(totalCount / dataPerPage));
 
   // 현재 페이지에 해당하는 데이터들
