@@ -18,6 +18,43 @@ CREATE TABLE IF NOT EXISTS users (
   last_login_at TEXT
 );
 
+-- 관리자(운영진) 계정. users와 완전히 분리된 별도 네임스페이스로 둔다(세션 쿠키/KV 접두사도 분리).
+-- password_hash 형식은 users와 동일한 "iterations:salt:hash"(PBKDF2, 각 hex).
+-- role: 최초로 등록되는 계정이 '대표운영자'가 되고(1명만 존재), 이후 등록되는 계정은 모두 '부운영자'다.
+-- 대표운영자는 비활성화·삭제할 수 없다. status가 '비활성'이면 로그인을 막는다.
+CREATE TABLE IF NOT EXISTS admin_users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT '부운영자',
+  status TEXT NOT NULL DEFAULT '활성',
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  last_login_at TEXT
+);
+
+-- 환경설정: 쇼핑몰 기본정보/배송정책/SEO 설정을 담는 단일 행(id=1 고정) 테이블.
+-- 탭별로 저장 버튼이 분리돼 있어, 각 UPDATE는 해당 탭의 컬럼만 갱신한다.
+CREATE TABLE IF NOT EXISTS store_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  store_name TEXT NOT NULL DEFAULT '',
+  owner_name TEXT NOT NULL DEFAULT '',
+  business_no TEXT NOT NULL DEFAULT '',
+  cs_phone TEXT NOT NULL DEFAULT '',
+  cs_hours TEXT NOT NULL DEFAULT '',
+  cs_email TEXT NOT NULL DEFAULT '',
+  shipping_base_fee INTEGER NOT NULL DEFAULT 0,
+  shipping_free_threshold INTEGER NOT NULL DEFAULT 0,
+  shipping_region TEXT NOT NULL DEFAULT '',
+  shipping_return_policy TEXT NOT NULL DEFAULT '',
+  seo_site_name TEXT NOT NULL DEFAULT '',
+  seo_site_description TEXT NOT NULL DEFAULT '',
+  seo_site_url TEXT NOT NULL DEFAULT '',
+  seo_og_image_path TEXT NOT NULL DEFAULT '',
+  seo_search_indexable INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
 -- 팝업관리: 쇼핑몰 접속 시 노출되는 레이어 팝업.
 -- is_active는 관리자가 직접 켜고 끄는 노출 스위치이고, 실제 노출 여부는
 -- 여기에 start_date/end_date 기간까지 함께 보고 애플리케이션에서 계산한다.

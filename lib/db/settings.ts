@@ -1,0 +1,174 @@
+import { getDb } from '@/lib/cloudflare';
+
+type StoreSettingsRow = {
+  store_name: string;
+  owner_name: string;
+  business_no: string;
+  cs_phone: string;
+  cs_hours: string;
+  cs_email: string;
+  shipping_base_fee: number;
+  shipping_free_threshold: number;
+  shipping_region: string;
+  shipping_return_policy: string;
+  seo_site_name: string;
+  seo_site_description: string;
+  seo_site_url: string;
+  seo_og_image_path: string;
+  seo_search_indexable: number;
+};
+
+export type StoreSettings = {
+  storeName: string;
+  ownerName: string;
+  businessNo: string;
+  csPhone: string;
+  csHours: string;
+  csEmail: string;
+  shippingBaseFee: number;
+  shippingFreeThreshold: number;
+  shippingRegion: string;
+  shippingReturnPolicy: string;
+  seoSiteName: string;
+  seoSiteDescription: string;
+  seoSiteUrl: string;
+  seoOgImagePath: string;
+  seoSearchIndexable: boolean;
+};
+
+const DEFAULT_STORE_SETTINGS: StoreSettings = {
+  storeName: '',
+  ownerName: '',
+  businessNo: '',
+  csPhone: '',
+  csHours: '',
+  csEmail: '',
+  shippingBaseFee: 0,
+  shippingFreeThreshold: 0,
+  shippingRegion: '',
+  shippingReturnPolicy: '',
+  seoSiteName: '',
+  seoSiteDescription: '',
+  seoSiteUrl: '',
+  seoOgImagePath: '',
+  seoSearchIndexable: true,
+};
+
+function toStoreSettings(row: StoreSettingsRow): StoreSettings {
+  return {
+    storeName: row.store_name,
+    ownerName: row.owner_name,
+    businessNo: row.business_no,
+    csPhone: row.cs_phone,
+    csHours: row.cs_hours,
+    csEmail: row.cs_email,
+    shippingBaseFee: row.shipping_base_fee,
+    shippingFreeThreshold: row.shipping_free_threshold,
+    shippingRegion: row.shipping_region,
+    shippingReturnPolicy: row.shipping_return_policy,
+    seoSiteName: row.seo_site_name,
+    seoSiteDescription: row.seo_site_description,
+    seoSiteUrl: row.seo_site_url,
+    seoOgImagePath: row.seo_og_image_path,
+    seoSearchIndexable: row.seo_search_indexable === 1,
+  };
+}
+
+async function getStoreSettings(): Promise<StoreSettings> {
+  const db = await getDb();
+  const row = await db.prepare('SELECT * FROM store_settings WHERE id = 1').first<StoreSettingsRow>();
+  return row ? toStoreSettings(row) : DEFAULT_STORE_SETTINGS;
+}
+
+type StoreInfoInput = {
+  storeName: string;
+  ownerName: string;
+  businessNo: string;
+  csPhone: string;
+  csHours: string;
+  csEmail: string;
+};
+
+async function updateStoreInfo(input: StoreInfoInput): Promise<void> {
+  const db = await getDb();
+  await db
+    .prepare(
+      `INSERT INTO store_settings (id, store_name, owner_name, business_no, cs_phone, cs_hours, cs_email)
+       VALUES (1, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         store_name = excluded.store_name,
+         owner_name = excluded.owner_name,
+         business_no = excluded.business_no,
+         cs_phone = excluded.cs_phone,
+         cs_hours = excluded.cs_hours,
+         cs_email = excluded.cs_email,
+         updated_at = CURRENT_TIMESTAMP`
+    )
+    .bind(
+      input.storeName.trim(),
+      input.ownerName.trim(),
+      input.businessNo.trim(),
+      input.csPhone.trim(),
+      input.csHours.trim(),
+      input.csEmail.trim()
+    )
+    .run();
+}
+
+type ShippingPolicyInput = {
+  baseFee: number;
+  freeThreshold: number;
+  region: string;
+  returnPolicy: string;
+};
+
+async function updateShippingPolicy(input: ShippingPolicyInput): Promise<void> {
+  const db = await getDb();
+  await db
+    .prepare(
+      `INSERT INTO store_settings (id, shipping_base_fee, shipping_free_threshold, shipping_region, shipping_return_policy)
+       VALUES (1, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         shipping_base_fee = excluded.shipping_base_fee,
+         shipping_free_threshold = excluded.shipping_free_threshold,
+         shipping_region = excluded.shipping_region,
+         shipping_return_policy = excluded.shipping_return_policy,
+         updated_at = CURRENT_TIMESTAMP`
+    )
+    .bind(input.baseFee, input.freeThreshold, input.region.trim(), input.returnPolicy.trim())
+    .run();
+}
+
+type SeoSettingsInput = {
+  siteName: string;
+  siteDescription: string;
+  siteUrl: string;
+  ogImagePath: string;
+  searchIndexable: boolean;
+};
+
+async function updateSeoSettings(input: SeoSettingsInput): Promise<void> {
+  const db = await getDb();
+  await db
+    .prepare(
+      `INSERT INTO store_settings (id, seo_site_name, seo_site_description, seo_site_url, seo_og_image_path, seo_search_indexable)
+       VALUES (1, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         seo_site_name = excluded.seo_site_name,
+         seo_site_description = excluded.seo_site_description,
+         seo_site_url = excluded.seo_site_url,
+         seo_og_image_path = excluded.seo_og_image_path,
+         seo_search_indexable = excluded.seo_search_indexable,
+         updated_at = CURRENT_TIMESTAMP`
+    )
+    .bind(
+      input.siteName.trim(),
+      input.siteDescription.trim(),
+      input.siteUrl.trim(),
+      input.ogImagePath.trim(),
+      input.searchIndexable ? 1 : 0
+    )
+    .run();
+}
+
+export { getStoreSettings, updateSeoSettings, updateShippingPolicy, updateStoreInfo };
