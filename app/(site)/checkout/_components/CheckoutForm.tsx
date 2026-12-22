@@ -1,19 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { loadTossPayments } from '@tosspayments/tosspayments-sdk';
+import type { TossPaymentsWidgets } from '@tosspayments/tosspayments-sdk';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 
-import { createOrderAction } from '../../_actions/checkout';
+import { confirmPaymentAction, createPendingOrderAction } from '../../_actions/checkout';
 import type { CheckoutLineItem } from './types';
 
-const PAYMENT_METHODS = [
-  '신용카드(토스페이먼츠)',
-  '카카오페이(토스페이먼츠)',
-  '네이버페이(토스페이먼츠)',
-  '토스페이(토스페이먼츠)',
-];
+const TOSS_CLIENT_KEY = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '';
 
 function formatPrice(value: number) {
   return `${value.toLocaleString('ko-KR')}원`;
@@ -23,51 +20,105 @@ type CheckoutFormProps = {
   items: CheckoutLineItem[];
   defaultName: string;
   defaultPhone: string;
+  defaultEmail: string;
+  customerKey: string;
 };
 
-function CheckoutForm({ items, defaultName, defaultPhone }: CheckoutFormProps) {
+function CheckoutForm({ items, defaultName, defaultPhone, defaultEmail, customerKey }: CheckoutFormProps) {
   const [recipientName, setRecipientName] = useState(defaultName);
   const [recipientPhone, setRecipientPhone] = useState(defaultPhone);
   const [recipientAddress, setRecipientAddress] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHODS[0]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isWidgetReady, setWidgetReady] = useState(false);
+
+  const widgetsRef = useRef<TossPaymentsWidgets | null>(null);
 
   const totalPrice = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function setupWidget() {
+      if (!TOSS_CLIENT_KEY) {
+        setError('결제 모듈 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.');
+        return;
+      }
+
+      const tossPayments = await loadTossPayments(TOSS_CLIENT_KEY);
+      if (cancelled) return;
+
+      const widgets = tossPayments.widgets({ customerKey });
+      widgetsRef.current = widgets;
+
+      await widgets.setAmount({ currency: 'KRW', value: totalPrice });
+      await Promise.all([
+        widgets.renderPaymentMethods({ selector: '#toss-payment-method', variantKey: 'DEFAULT' }),
+        widgets.renderAgreement({ selector: '#toss-agreement', variantKey: 'AGREEMENT' }),
+      ]);
+
+      if (!cancelled) setWidgetReady(true);
+    }
+
+    setupWidget().catch(() => {
+      if (!cancelled) setError('결제 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.');
+    });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customerKey]);
 
   async function handleSubmit() {
     if (!recipientName.trim() || !recipientPhone.trim() || !recipientAddress.trim()) {
       setError('배송지 정보를 모두 입력해 주세요.');
       return;
     }
+    const widgets = widgetsRef.current;
+    if (!widgets) {
+      setError('결제 모듈이 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
 
     setIsSubmitting(true);
     setError(null);
+
+    const pending = await createPendingOrderAction({
+      items: items.map((item) => ({
+        productOptionId: item.productOptionId,
+        quantity: item.quantity,
+      })),
+      cartItemIds: items.flatMap((item) => (item.cartItemId != null ? [item.cartItemId] : [])),
+      recipientName,
+      recipientPhone,
+      recipientAddress,
+      paymentMethod: '토스페이먼츠',
+    });
+
+    if (pending.error || !pending.orderId || !pending.orderName || pending.amount == null) {
+      setError(pending.error ?? '주문 처리 중 오류가 발생했습니다.');
+      setIsSubmitting(false);
+      return;
+    }
+
     try {
-      const result = await createOrderAction({
-        items: items.map((item) => ({
-          productOptionId: item.productOptionId,
-          quantity: item.quantity,
-        })),
-        cartItemIds: items.flatMap((item) => (item.cartItemId != null ? [item.cartItemId] : [])),
-        recipientName,
-        recipientPhone,
-        recipientAddress,
-        paymentMethod,
+      // 결제창에 실제로 청구될 금액은, 화면 표시용이 아니라 서버가 방금 재계산한
+      // 금액으로 맞춘다(결제창을 띄우는 사이 가격·재고가 바뀌었을 가능성 대비).
+      await widgets.setAmount({ currency: 'KRW', value: pending.amount });
+      await widgets.requestPayment({
+        orderId: pending.orderId,
+        orderName: pending.orderName,
+        successUrl: `${window.location.origin}/checkout/success`,
+        failUrl: `${window.location.origin}/checkout/fail`,
+        customerEmail: defaultEmail || undefined,
+        customerName: recipientName,
       });
-      if (result.error) {
-        setError(result.error);
-        setIsSubmitting(false);
-      }
-      // 성공 시 createOrderAction 내부에서 주문완료 화면으로 redirect 한다.
-    } catch (err) {
-      // createOrderAction 성공 시 내부에서 redirect()를 호출하는데, 이는 digest가
-      // "NEXT_REDIRECT"로 시작하는 특수 에러를 던지는 방식으로 동작한다. 그대로 다시 던져
-      // Next.js가 실제 이동을 처리하게 둔다.
-      if (err && typeof err === 'object' && 'digest' in err && typeof err.digest === 'string' && err.digest.startsWith('NEXT_REDIRECT')) {
-        throw err;
-      }
-      setError('주문 처리 중 오류가 발생했습니다. 다시 시도해 주세요.');
+      // 성공 시 브라우저가 successUrl로 이동하므로 이 아래 코드는 실행되지 않는다.
+    } catch {
+      // 결제창에서 취소하거나 승인 전에 실패한 경우. failUrl로도 이동할 수 있어 중복
+      // 안내가 될 수 있지만, 이동하지 않고 창만 닫힌 경우를 대비해 에러를 띄운다.
+      setError('결제가 완료되지 않았습니다. 다시 시도해 주세요.');
       setIsSubmitting(false);
     }
   }
@@ -137,20 +188,11 @@ function CheckoutForm({ items, defaultName, defaultPhone }: CheckoutFormProps) {
 
       <section className="flex flex-col gap-3.5 rounded-lg border border-gray-200 p-4.5">
         <h2 className="text-sm font-semibold text-gray-800">결제 수단</h2>
-        <select
-          value={paymentMethod}
-          onChange={(e) => setPaymentMethod(e.target.value)}
-          className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700"
-        >
-          {PAYMENT_METHODS.map((method) => (
-            <option key={method} value={method}>
-              {method}
-            </option>
-          ))}
-        </select>
-        <p className="text-sm text-gray-400">
-          ※ 결제 연동 전 단계로, 실제 결제창 없이 주문이 바로 생성됩니다.
-        </p>
+        <div id="toss-payment-method" />
+        <div id="toss-agreement" />
+        {!isWidgetReady && !error && (
+          <p className="text-sm text-gray-400">결제 모듈을 불러오는 중입니다...</p>
+        )}
       </section>
 
       <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-5 py-4">
@@ -160,7 +202,7 @@ function CheckoutForm({ items, defaultName, defaultPhone }: CheckoutFormProps) {
 
       {error && <p className="text-sm text-system-alert">{error}</p>}
 
-      <Button size="large" onClick={handleSubmit} disabled={isSubmitting}>
+      <Button size="large" onClick={handleSubmit} disabled={isSubmitting || !isWidgetReady}>
         {formatPrice(totalPrice)} 결제하기
       </Button>
     </div>

@@ -265,7 +265,7 @@ async function getOrdersForUser(userId: number): Promise<UserOrderSummary[]> {
   });
 }
 
-type CreateOrderItemInput = { productOptionId: number; quantity: number };
+export type CreateOrderItemInput = { productOptionId: number; quantity: number };
 
 type CreateOrderInput = {
   userId: number;
@@ -289,19 +289,24 @@ type ProductOptionForOrderRow = {
   status: string;
 };
 
+type PricedOrderLineItem = {
+  productId: number;
+  productName: string;
+  optionLabel: string;
+  quantity: number;
+  price: number;
+};
+
 // 가격·재고는 클라이언트가 보낸 값을 신뢰하지 않고 여기서 DB를 다시 조회해 계산한다.
-// (productOptionId, quantity)만 입력으로 받는 이유.
-async function createOrder(input: CreateOrderInput): Promise<number> {
-  if (input.items.length === 0) {
-    throw new Error('주문할 상품이 없습니다.');
-  }
-
-  const db = await getDb();
-
-  const lineItems: { productId: number; productName: string; optionLabel: string; quantity: number; price: number }[] = [];
+// (productOptionId, quantity)만 입력으로 받는 이유. 결제 전 금액 확정과 주문 생성 양쪽에서 쓴다.
+async function priceOrderItems(
+  db: D1Database,
+  items: CreateOrderItemInput[]
+): Promise<{ lineItems: PricedOrderLineItem[]; totalAmount: number }> {
+  const lineItems: PricedOrderLineItem[] = [];
   let totalAmount = 0;
 
-  for (const item of input.items) {
+  for (const item of items) {
     const row = await db
       .prepare(
         `SELECT o.id, o.product_id, o.color, o.size, o.stock, o.additional_price,
@@ -330,6 +335,28 @@ async function createOrder(input: CreateOrderInput): Promise<number> {
       price: unitPrice,
     });
   }
+
+  return { lineItems, totalAmount };
+}
+
+// 결제창을 띄우기 전, 주문을 생성하지 않고 금액만 확정한다(재고·진열 상태 검증 포함).
+async function priceCheckoutItems(
+  items: CreateOrderItemInput[]
+): Promise<{ totalAmount: number; lineItems: PricedOrderLineItem[] }> {
+  if (items.length === 0) {
+    throw new Error('주문할 상품이 없습니다.');
+  }
+  const db = await getDb();
+  return priceOrderItems(db, items);
+}
+
+async function createOrder(input: CreateOrderInput): Promise<number> {
+  if (input.items.length === 0) {
+    throw new Error('주문할 상품이 없습니다.');
+  }
+
+  const db = await getDb();
+  const { lineItems, totalAmount } = await priceOrderItems(db, input.items);
 
   const orderRow = await db
     .prepare(
@@ -382,6 +409,7 @@ export {
   getOrdersForAdmin,
   getOrdersForUser,
   getShippingOrders,
+  priceCheckoutItems,
   shipOrder,
   updateOrderStatus,
 };

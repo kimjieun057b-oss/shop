@@ -15,4 +15,9 @@ async function getR2(): Promise<R2Bucket> {
   return env.R2;
 }
 
-export { getDb, getKv, getR2 };
+async function getEnv(): Promise<CloudflareEnv> {
+  const { env } = await getCloudflareContext({ async: true });
+  return env;
+}
+
+export { getDb, getEnv, getKv, getR2 };

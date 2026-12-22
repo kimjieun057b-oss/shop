@@ -73,7 +73,13 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
       <h1 className="mb-6 text-xl font-bold text-gray-900 sm:text-2xl">주문/결제</h1>
-      <CheckoutForm items={items} defaultName={me?.name ?? user.name} defaultPhone={me?.phone ?? ''} />
+      <CheckoutForm
+        items={items}
+        defaultName={me?.name ?? user.name}
+        defaultPhone={me?.phone ?? ''}
+        defaultEmail={me?.email ?? user.email}
+        customerKey={`user_${user.id}`}
+      />
     </main>
   );
 }
