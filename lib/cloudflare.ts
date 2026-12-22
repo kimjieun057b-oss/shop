@@ -10,4 +10,9 @@ async function getKv(): Promise<KVNamespace> {
   return env.KV;
 }
 
-export { getDb, getKv };
+async function getR2(): Promise<R2Bucket> {
+  const { env } = await getCloudflareContext({ async: true });
+  return env.R2;
+}
+
+export { getDb, getKv, getR2 };

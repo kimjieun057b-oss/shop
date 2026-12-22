@@ -40,7 +40,8 @@ async function getEventById(id: number): Promise<EventListItem | null> {
   return row ? toEventListItem(row) : null;
 }
 
-async function createEvent(values: EventFormValues): Promise<void> {
+// thumbnail_file_name 컬럼명은 레거시이며, 실제로는 R2에 업로드된 이미지의 /cdn URL을 저장한다.
+async function createEvent(values: EventFormValues, thumbnailUrl: string): Promise<void> {
   const db = await getDb();
   await db.prepare(
     `INSERT INTO events (title, thumbnail_file_name, content, start_date, end_date, is_visible)
@@ -48,7 +49,7 @@ async function createEvent(values: EventFormValues): Promise<void> {
   )
     .bind(
       values.title.trim(),
-      values.thumbnailFileName,
+      thumbnailUrl,
       values.content.trim(),
       values.startDate.trim(),
       values.endDate.trim(),
@@ -57,16 +58,17 @@ async function createEvent(values: EventFormValues): Promise<void> {
     .run();
 }
 
-async function updateEvent(id: number, values: EventFormValues): Promise<void> {
+// thumbnailUrl이 빈 문자열이면(새 이미지를 올리지 않았으면) 기존 값을 그대로 둔다.
+async function updateEvent(id: number, values: EventFormValues, thumbnailUrl: string): Promise<void> {
   const db = await getDb();
   await db.prepare(
     `UPDATE events
-     SET title = ?, thumbnail_file_name = ?, content = ?, start_date = ?, end_date = ?, is_visible = ?, updated_at = CURRENT_TIMESTAMP
+     SET title = ?, thumbnail_file_name = COALESCE(NULLIF(?, ''), thumbnail_file_name), content = ?, start_date = ?, end_date = ?, is_visible = ?, updated_at = CURRENT_TIMESTAMP
      WHERE id = ?`
   )
     .bind(
       values.title.trim(),
-      values.thumbnailFileName,
+      thumbnailUrl,
       values.content.trim(),
       values.startDate.trim(),
       values.endDate.trim(),

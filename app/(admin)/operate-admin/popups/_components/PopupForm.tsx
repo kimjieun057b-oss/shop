@@ -41,6 +41,7 @@ function PopupForm({ mode, popupId, initialValues }: PopupFormProps) {
   const router = useRouter();
   const { showToast } = useAdminToastContext();
   const [values, setValues] = useState<PopupFormValues>(initialValues ?? EMPTY_FORM);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit() {
@@ -58,9 +59,9 @@ function PopupForm({ mode, popupId, initialValues }: PopupFormProps) {
     setIsSubmitting(true);
     try {
       if (mode === 'create') {
-        await createPopupAction(values);
+        await createPopupAction(values, imageFile);
       } else if (popupId != null) {
-        await updatePopupAction(popupId, values);
+        await updatePopupAction(popupId, values, imageFile);
       }
       showToast(mode === 'create' ? '팝업이 등록되었습니다.' : '팝업이 수정되었습니다.');
       router.push(POPUPS_PATH);
@@ -171,8 +172,28 @@ function PopupForm({ mode, popupId, initialValues }: PopupFormProps) {
         {values.imageFileName ? (
           <FileUploadItem
             label={values.imageFileName}
-            onRemove={() => setValues((prev) => ({ ...prev, imageFileName: '' }))}
+            onRemove={() => {
+              setImageFile(null);
+              setValues((prev) => ({ ...prev, imageFileName: '' }));
+            }}
           />
+        ) : values.imagePreviewUrl ? (
+          <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-white px-4 py-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={values.imagePreviewUrl}
+              alt="현재 등록된 팝업 이미지"
+              className="size-11 shrink-0 rounded object-cover"
+            />
+            <span className="min-w-0 flex-1 truncate text-sm text-gray-700">현재 등록된 이미지</span>
+            <button
+              type="button"
+              onClick={() => setValues((prev) => ({ ...prev, imagePreviewUrl: '' }))}
+              className="inline-flex shrink-0 cursor-pointer items-center text-sm text-gray-600"
+            >
+              삭제
+            </button>
+          </div>
         ) : (
           <FileUpload
             title="이미지를 올리거나 클릭해서 선택하세요"
@@ -180,7 +201,10 @@ function PopupForm({ mode, popupId, initialValues }: PopupFormProps) {
             accept="image/*"
             onChange={(event) => {
               const file = event.target.files?.[0];
-              if (file) setValues((prev) => ({ ...prev, imageFileName: file.name }));
+              if (file) {
+                setImageFile(file);
+                setValues((prev) => ({ ...prev, imageFileName: file.name }));
+              }
             }}
           />
         )}

@@ -29,7 +29,8 @@ export default async function EventEditPage({ params }: EventEditPageProps) {
       eventId={event.id}
       initialValues={{
         title: event.title,
-        thumbnailFileName: event.thumbnailFileName,
+        thumbnailFileName: '',
+        thumbnailPreviewUrl: event.thumbnailFileName,
         content: event.content,
         startDate: event.startDate,
         endDate: event.endDate,

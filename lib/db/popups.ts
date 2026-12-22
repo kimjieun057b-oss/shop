@@ -42,7 +42,8 @@ async function getPopupById(id: number): Promise<PopupListItem | null> {
   return row ? toPopupListItem(row) : null;
 }
 
-async function createPopup(values: PopupFormValues): Promise<void> {
+// image_file_name 컬럼명은 레거시이며, 실제로는 R2에 업로드된 이미지의 /cdn URL을 저장한다.
+async function createPopup(values: PopupFormValues, imageUrl: string): Promise<void> {
   const db = await getDb();
   await db.prepare(
     `INSERT INTO popups (title, image_file_name, link_url, start_date, end_date, is_active, sort_order)
@@ -50,7 +51,7 @@ async function createPopup(values: PopupFormValues): Promise<void> {
   )
     .bind(
       values.title.trim(),
-      values.imageFileName,
+      imageUrl,
       values.linkUrl.trim(),
       values.startDate.trim(),
       values.endDate.trim(),
@@ -60,16 +61,17 @@ async function createPopup(values: PopupFormValues): Promise<void> {
     .run();
 }
 
-async function updatePopup(id: number, values: PopupFormValues): Promise<void> {
+// imageUrl이 빈 문자열이면(새 이미지를 올리지 않았으면) 기존 값을 그대로 둔다.
+async function updatePopup(id: number, values: PopupFormValues, imageUrl: string): Promise<void> {
   const db = await getDb();
   await db.prepare(
     `UPDATE popups
-     SET title = ?, image_file_name = ?, link_url = ?, start_date = ?, end_date = ?, is_active = ?, sort_order = ?, updated_at = CURRENT_TIMESTAMP
+     SET title = ?, image_file_name = COALESCE(NULLIF(?, ''), image_file_name), link_url = ?, start_date = ?, end_date = ?, is_active = ?, sort_order = ?, updated_at = CURRENT_TIMESTAMP
      WHERE id = ?`
   )
     .bind(
       values.title.trim(),
-      values.imageFileName,
+      imageUrl,
       values.linkUrl.trim(),
       values.startDate.trim(),
       values.endDate.trim(),

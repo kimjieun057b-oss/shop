@@ -29,7 +29,8 @@ export default async function PopupEditPage({ params }: PopupEditPageProps) {
       popupId={popup.id}
       initialValues={{
         title: popup.title,
-        imageFileName: popup.imageFileName,
+        imageFileName: '',
+        imagePreviewUrl: popup.imageFileName,
         linkUrl: popup.linkUrl,
         startDate: popup.startDate,
         endDate: popup.endDate,

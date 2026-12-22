@@ -26,5 +26,11 @@
 			"binding": "KV",
 			"id": "2a3940d99ca54fc9a6969f85209353b7"
 		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "R2",
+			"bucket_name": "shop-r2"
+		}
 	]
 }

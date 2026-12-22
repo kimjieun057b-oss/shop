@@ -41,6 +41,7 @@ function EventForm({ mode, eventId, initialValues }: EventFormProps) {
   const router = useRouter();
   const { showToast } = useAdminToastContext();
   const [values, setValues] = useState<EventFormValues>(initialValues ?? EMPTY_FORM);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit() {
@@ -59,9 +60,9 @@ function EventForm({ mode, eventId, initialValues }: EventFormProps) {
     setIsSubmitting(true);
     try {
       if (mode === 'create') {
-        await createEventAction(values);
+        await createEventAction(values, thumbnailFile);
       } else if (eventId != null) {
-        await updateEventAction(eventId, values);
+        await updateEventAction(eventId, values, thumbnailFile);
       }
       showToast(mode === 'create' ? '이벤트가 등록되었습니다.' : '이벤트가 수정되었습니다.');
       router.push(EVENTS_PATH);
@@ -142,8 +143,28 @@ function EventForm({ mode, eventId, initialValues }: EventFormProps) {
         {values.thumbnailFileName ? (
           <FileUploadItem
             label={values.thumbnailFileName}
-            onRemove={() => setValues((prev) => ({ ...prev, thumbnailFileName: '' }))}
+            onRemove={() => {
+              setThumbnailFile(null);
+              setValues((prev) => ({ ...prev, thumbnailFileName: '' }));
+            }}
           />
+        ) : values.thumbnailPreviewUrl ? (
+          <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-white px-4 py-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={values.thumbnailPreviewUrl}
+              alt="현재 등록된 이벤트 이미지"
+              className="size-11 shrink-0 rounded object-cover"
+            />
+            <span className="min-w-0 flex-1 truncate text-sm text-gray-700">현재 등록된 이미지</span>
+            <button
+              type="button"
+              onClick={() => setValues((prev) => ({ ...prev, thumbnailPreviewUrl: '' }))}
+              className="inline-flex shrink-0 cursor-pointer items-center text-sm text-gray-600"
+            >
+              삭제
+            </button>
+          </div>
         ) : (
           <FileUpload
             title="이미지를 올리거나 클릭해서 선택하세요"
@@ -151,7 +172,10 @@ function EventForm({ mode, eventId, initialValues }: EventFormProps) {
             accept="image/*"
             onChange={(event) => {
               const file = event.target.files?.[0];
-              if (file) setValues((prev) => ({ ...prev, thumbnailFileName: file.name }));
+              if (file) {
+                setThumbnailFile(file);
+                setValues((prev) => ({ ...prev, thumbnailFileName: file.name }));
+              }
             }}
           />
         )}

@@ -253,7 +253,7 @@ async function insertOptions(productId: number, options: ProductFormValues['opti
     .run();
 }
 
-async function createProduct(values: ProductFormValues): Promise<number> {
+async function createProduct(values: ProductFormValues, thumbnailUrl: string): Promise<number> {
   const db = await getDb();
   const inserted = await db
     .prepare(
@@ -275,8 +275,8 @@ async function createProduct(values: ProductFormValues): Promise<number> {
       values.status,
       values.isNew ? 1 : 0,
       values.isBest ? 1 : 0,
-      values.thumbnailFileName,
-      JSON.stringify(values.thumbnailFileName ? [values.thumbnailFileName] : [])
+      thumbnailUrl,
+      JSON.stringify(thumbnailUrl ? [thumbnailUrl] : [])
     )
     .first<{ id: number }>();
 
@@ -287,7 +287,8 @@ async function createProduct(values: ProductFormValues): Promise<number> {
 
 // images_json은 등록 당시 값을 그대로 둔다. 관리자 폼에는 썸네일 1장만 올리는 UI만 있어
 // 여기서 덮어쓰면 상세 페이지의 추가 이미지가 사라지기 때문이다.
-async function updateProduct(id: number, values: ProductFormValues): Promise<void> {
+// thumbnailUrl이 빈 문자열이면(새 이미지를 올리지 않았으면) 기존 값을 그대로 둔다.
+async function updateProduct(id: number, values: ProductFormValues, thumbnailUrl: string): Promise<void> {
   const db = await getDb();
   await db
     .prepare(
@@ -311,7 +312,7 @@ async function updateProduct(id: number, values: ProductFormValues): Promise<voi
       values.status,
       values.isNew ? 1 : 0,
       values.isBest ? 1 : 0,
-      values.thumbnailFileName,
+      thumbnailUrl,
       id
     )
     .run();

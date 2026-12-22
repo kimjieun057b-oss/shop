@@ -69,6 +69,7 @@ function ProductForm({ mode, productId, categories, initialValues }: ProductForm
   const router = useRouter();
   const { showToast } = useAdminToastContext();
   const [values, setValues] = useState<ProductFormValues>(initialValues ?? createEmptyForm);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function updateOption(draftId: string, patch: Partial<ProductOptionDraft>) {
@@ -112,9 +113,9 @@ function ProductForm({ mode, productId, categories, initialValues }: ProductForm
     setIsSubmitting(true);
     try {
       if (mode === 'create') {
-        await createProductAction(values);
+        await createProductAction(values, thumbnailFile);
       } else if (productId != null) {
-        await updateProductAction(productId, values);
+        await updateProductAction(productId, values, thumbnailFile);
       }
       showToast(mode === 'create' ? '상품이 등록되었습니다.' : '상품이 수정되었습니다.');
       router.push(PRODUCTS_PATH);
@@ -321,7 +322,10 @@ function ProductForm({ mode, productId, categories, initialValues }: ProductForm
         {values.thumbnailFileName ? (
           <FileUploadItem
             label={values.thumbnailFileName}
-            onRemove={() => setValues((prev) => ({ ...prev, thumbnailFileName: '' }))}
+            onRemove={() => {
+              setThumbnailFile(null);
+              setValues((prev) => ({ ...prev, thumbnailFileName: '' }));
+            }}
           />
         ) : values.thumbnailPreviewUrl ? (
           <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-white px-4 py-2.5">
@@ -349,7 +353,10 @@ function ProductForm({ mode, productId, categories, initialValues }: ProductForm
             accept="image/*"
             onChange={(event) => {
               const file = event.target.files?.[0];
-              if (file) setValues((prev) => ({ ...prev, thumbnailFileName: file.name }));
+              if (file) {
+                setThumbnailFile(file);
+                setValues((prev) => ({ ...prev, thumbnailFileName: file.name }));
+              }
             }}
           />
         )}
