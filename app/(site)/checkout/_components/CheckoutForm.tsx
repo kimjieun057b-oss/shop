@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 
-import { confirmPaymentAction, createPendingOrderAction } from '../../_actions/checkout';
+import { createPendingOrderAction } from '../../_actions/checkout';
 import type { CheckoutLineItem } from './types';
 
 const TOSS_CLIENT_KEY = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '';
