@@ -20,6 +20,7 @@ import { useAdminToastContext } from '../../_components/admin-toast-context';
 import { POPUPS_PATH } from '../../_components/nav-config';
 import { createPopupAction, updatePopupAction } from '../actions';
 import type { PopupFormValues } from './types';
+import Image from 'next/image';
 
 const EMPTY_FORM: PopupFormValues = {
   title: '',
@@ -179,8 +180,7 @@ function PopupForm({ mode, popupId, initialValues }: PopupFormProps) {
           />
         ) : values.imagePreviewUrl ? (
           <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-white px-4 py-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={values.imagePreviewUrl}
               alt="현재 등록된 팝업 이미지"
               className="size-11 shrink-0 rounded object-cover"

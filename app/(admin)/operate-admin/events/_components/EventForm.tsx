@@ -21,6 +21,7 @@ import { useAdminToastContext } from '../../_components/admin-toast-context';
 import { EVENTS_PATH } from '../../_components/nav-config';
 import { createEventAction, updateEventAction } from '../actions';
 import type { EventFormValues } from './types';
+import Image from 'next/image';
 
 const EMPTY_FORM: EventFormValues = {
   title: '',
@@ -150,8 +151,7 @@ function EventForm({ mode, eventId, initialValues }: EventFormProps) {
           />
         ) : values.thumbnailPreviewUrl ? (
           <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-white px-4 py-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={values.thumbnailPreviewUrl}
               alt="현재 등록된 이벤트 이미지"
               className="size-11 shrink-0 rounded object-cover"

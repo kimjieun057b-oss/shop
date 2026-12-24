@@ -44,8 +44,8 @@ import { Button } from '@/components/common/Button';
 
 // 아이콘 (public/icons)
 <Button
-  leftIcon={<img src="/icons/chevron-left.svg" alt="" aria-hidden />}
-  rightIcon={<img src="/icons/chevron-right.svg" alt="" aria-hidden />}
+  leftIcon={<Image src="/icons/chevron-left.svg" alt="" aria-hidden />}
+  rightIcon={<Image src="/icons/chevron-right.svg" alt="" aria-hidden />}
 >
   Button
 </Button>
@@ -362,7 +362,7 @@ import { Input } from '@/components/common/Input';
 <Input state="completed" placeholder="완료" />
 
 // 아이콘
-<Input icon={<img src="/icons/search.svg" alt="" aria-hidden />} placeholder="검색" />
+<Input icon={<Image src="/icons/search.svg" alt="" aria-hidden />} placeholder="검색" />
 
 // disabled
 <Input disabled placeholder="비활성" />

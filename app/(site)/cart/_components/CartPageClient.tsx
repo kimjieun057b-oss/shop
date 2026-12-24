@@ -9,6 +9,7 @@ import { CheckBox } from '@/components/common/CheckBox';
 
 import { removeCartItemAction, updateCartItemQuantityAction } from '../../_actions/cart';
 import type { CartItemDetail } from '@/lib/db/cart';
+import Image from 'next/image';
 
 function formatPrice(value: number) {
   return `${value.toLocaleString('ko-KR')}원`;
@@ -98,8 +99,7 @@ function CartPageClient({ items: initialItems }: { items: CartItemDetail[] }) {
               onCheckedChange={() => toggleSelected(item.id)}
               aria-label={`${item.name} 선택`}
             />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={item.thumbnailUrl}
               alt={item.name}
               className="size-16 shrink-0 rounded-md object-cover"

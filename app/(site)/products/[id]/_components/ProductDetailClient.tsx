@@ -9,6 +9,7 @@ import { Button } from '@/components/common/Button';
 import { cn } from '@/lib/utils';
 
 import { addToCartAction } from '../../../_actions/cart';
+import Image from 'next/image';
 
 type ProductOption = {
   id: string;
@@ -128,8 +129,7 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
       <div className="flex flex-col gap-3">
         <div className="aspect-square w-full overflow-hidden rounded-lg bg-gray-100 sm:rounded-xl">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src={selectedImage}
             alt={product.name}
             className="h-full w-full object-cover"
@@ -147,8 +147,7 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
               )}
               aria-label={`${product.name} 이미지 ${index + 1}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src={image}
                 alt=""
                 className="h-full w-full object-cover"

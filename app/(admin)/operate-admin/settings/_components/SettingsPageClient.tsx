@@ -50,6 +50,7 @@ import {
   updateShippingPolicyAction,
   updateStoreInfoAction,
 } from '../actions';
+import Image from 'next/image';
 
 type SettingsTab = '기본정보' | '배송정책' | 'SEO' | '운영자관리';
 
@@ -461,8 +462,7 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
                       />
                     ) : seo.faviconUrl ? (
                       <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-white px-4 py-2.5">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <Image
                           src={seo.faviconUrl}
                           alt="현재 등록된 파비콘"
                           className="size-8 shrink-0 rounded object-cover"
@@ -497,8 +497,7 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
                       />
                     ) : seo.ogImagePath ? (
                       <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-white px-4 py-2.5">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <Image
                           src={seo.ogImagePath}
                           alt="현재 등록된 대표 이미지"
                           className="size-8 shrink-0 rounded object-cover"

@@ -76,7 +76,6 @@ API 모듈 밖에서는 직접 호출하지 않습니다.
 예를 들어 인증이 필요한 사용자 API를 추가한다면 다음 순서로 작성합니다.
 
 ```ts
-// src/apis/users/example.ts
 import { userRequest } from './request';
 
 const EXAMPLE_PATH = '/api/users/example';

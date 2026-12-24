@@ -31,6 +31,7 @@ import { PRODUCTS_PATH } from '../../_components/nav-config';
 import { createProductAction, updateProductAction } from '../actions';
 import { GENDER_LABEL } from './constants';
 import type { CategoryOption, ProductFormValues, ProductGender, ProductOptionDraft } from './types';
+import Image from 'next/image';
 
 let optionDraftSeq = 0;
 function createEmptyOption(): ProductOptionDraft {
@@ -329,8 +330,7 @@ function ProductForm({ mode, productId, categories, initialValues }: ProductForm
           />
         ) : values.thumbnailPreviewUrl ? (
           <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-white px-4 py-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={values.thumbnailPreviewUrl}
               alt="현재 등록된 상품 이미지"
               className="size-11 shrink-0 rounded object-cover"

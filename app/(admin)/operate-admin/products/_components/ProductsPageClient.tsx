@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils';
 import { PRODUCTS_PATH } from '../../_components/nav-config';
 import { GENDER_LABEL, STATUS_LABEL } from './constants';
 import type { CategoryOption, ProductGender, ProductListItem, ProductStatus } from './types';
+import Image from 'next/image';
 
 const PAGE_SIZE = 20;
 const LOW_STOCK_THRESHOLD = 100;
@@ -221,8 +222,7 @@ function ProductsPageClient({ products, categories }: ProductsPageClientProps) {
                     <AdminTableCell density="comfortable">
                       <ProductNameCell
                         thumbnail={
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                          <Image
                             src={product.thumbnailUrl}
                             alt={product.name}
                             className="size-8.5 rounded object-cover"

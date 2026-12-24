@@ -10,6 +10,7 @@ import type { Address } from '@/lib/db/addresses';
 
 import { createPendingOrderAction } from '../../_actions/checkout';
 import type { CheckoutLineItem } from './types';
+import Image from 'next/image';
 
 const TOSS_CLIENT_KEY = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '';
 const MANUAL_ENTRY_VALUE = 'manual';
@@ -158,8 +159,7 @@ function CheckoutForm({
       <section className="flex flex-col divide-y divide-gray-100 rounded-lg border border-gray-200">
         {items.map((item) => (
           <div key={item.productOptionId} className="flex items-center gap-3.5 p-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={item.thumbnailUrl}
               alt={item.name}
               className="size-16 shrink-0 rounded-md object-cover"
