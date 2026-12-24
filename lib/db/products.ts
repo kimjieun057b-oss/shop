@@ -125,6 +125,35 @@ async function getProducts(): Promise<ProductListItem[]> {
   return results.map(toProductListItem);
 }
 
+export type DashboardRecentProduct = {
+  id: number;
+  thumbnailUrl: string;
+  name: string;
+  amount: string;
+  stock: number;
+  status: ProductStatus;
+  registeredAt: string;
+};
+
+// 대시보드 "최근 등록 상품" 패널용. 최근 등록된 상품 limit개만 가볍게 조회한다.
+async function getRecentProductsForDashboard(limit = 3): Promise<DashboardRecentProduct[]> {
+  const db = await getDb();
+  const { results } = await db
+    .prepare(`${PRODUCT_LIST_SELECT} ORDER BY p.created_at DESC, p.id DESC LIMIT ?`)
+    .bind(limit)
+    .all<ProductListRow>();
+
+  return results.map((row) => ({
+    id: row.id,
+    thumbnailUrl: row.thumbnail_url,
+    name: row.name,
+    amount: `₩${(row.discount_price ?? row.price).toLocaleString('ko-KR')}`,
+    stock: row.stock,
+    status: row.status,
+    registeredAt: row.created_at.slice(0, 10).replaceAll('-', '.'),
+  }));
+}
+
 async function getProductOptions(productId: number): Promise<ProductOptionItem[]> {
   const db = await getDb();
   const { results } = await db
@@ -328,6 +357,7 @@ export {
   getProductOptionSummary,
   getProductOptions,
   getProducts,
+  getRecentProductsForDashboard,
   getVisibleProductById,
   getVisibleProductsForSitemap,
   updateProduct,

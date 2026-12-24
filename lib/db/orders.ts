@@ -113,6 +113,82 @@ async function getOrdersForAdmin(): Promise<OrderRow[]> {
   return orders.map((order) => toOrderRow(order, itemsByOrderId.get(order.id) ?? []));
 }
 
+export type RecentOrderSummary = {
+  id: number;
+  no: string;
+  buyer: string;
+  date: string;
+  amount: string;
+  status: OrderStatus;
+};
+
+// 대시보드 "최근 주문" 패널용. 최신 주문 limit개만 가볍게 조회한다(상품 목록 조인 없음).
+async function getRecentOrdersForDashboard(limit = 5): Promise<RecentOrderSummary[]> {
+  const db = await getDb();
+  const { results } = await db
+    .prepare(
+      `SELECT o.id, o.created_at, o.total_amount, o.status, u.name AS user_name
+       FROM orders o
+       JOIN users u ON u.id = o.user_id
+       ORDER BY o.id DESC
+       LIMIT ?`
+    )
+    .bind(limit)
+    .all<{ id: number; created_at: string; total_amount: number; status: OrderStatus; user_name: string }>();
+
+  return results.map((row) => ({
+    id: row.id,
+    no: formatOrderNo(row.id, row.created_at),
+    buyer: row.user_name,
+    date: formatOrderDate(row.created_at),
+    amount: `₩${row.total_amount.toLocaleString('ko-KR')}`,
+    status: row.status,
+  }));
+}
+
+export type TopSellingProduct = {
+  productId: number;
+  name: string;
+  thumbnailUrl: string | null;
+  quantity: number;
+  revenue: string;
+};
+
+// 대시보드용. 이번달(UTC 기준) 주문 중 취소요청/환불완료를 제외한 매출을 상품별로 합산해
+// 매출액(수량×단가) 내림차순으로 limit개만 반환한다.
+async function getTopSellingProductsThisMonth(limit = 5): Promise<TopSellingProduct[]> {
+  const db = await getDb();
+  const { results } = await db
+    .prepare(
+      `SELECT oi.product_id AS product_id, oi.product_name AS product_name, p.thumbnail_url AS thumbnail_url,
+              SUM(oi.quantity) AS total_quantity, SUM(oi.quantity * oi.price) AS total_revenue
+       FROM order_items oi
+       JOIN orders o ON o.id = oi.order_id
+       LEFT JOIN products p ON p.id = oi.product_id
+       WHERE o.status NOT IN ('취소요청', '환불완료')
+         AND strftime('%Y-%m', o.created_at) = strftime('%Y-%m', 'now')
+       GROUP BY oi.product_id, oi.product_name
+       ORDER BY total_revenue DESC
+       LIMIT ?`
+    )
+    .bind(limit)
+    .all<{
+      product_id: number;
+      product_name: string;
+      thumbnail_url: string | null;
+      total_quantity: number;
+      total_revenue: number;
+    }>();
+
+  return results.map((row) => ({
+    productId: row.product_id,
+    name: row.product_name,
+    thumbnailUrl: row.thumbnail_url,
+    quantity: row.total_quantity,
+    revenue: `₩${row.total_revenue.toLocaleString('ko-KR')}`,
+  }));
+}
+
 async function updateOrderStatus(id: number, status: OrderStatus): Promise<void> {
   const db = await getDb();
   await db
@@ -408,7 +484,9 @@ export {
   getOrderById,
   getOrdersForAdmin,
   getOrdersForUser,
+  getRecentOrdersForDashboard,
   getShippingOrders,
+  getTopSellingProductsThisMonth,
   priceCheckoutItems,
   shipOrder,
   updateOrderStatus,
