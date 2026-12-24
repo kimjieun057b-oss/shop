@@ -32,5 +32,14 @@
 			"binding": "R2",
 			"bucket_name": "shop-r2"
 		}
-	]
+	],
+	"send_email": [
+		{
+			"name": "EMAIL"
+		}
+	],
+	"vars": {
+		// 비밀번호 재설정 메일의 발신 주소. Cloudflare Email Sending에 온보딩한 실제 도메인 주소로 바꿔야 발송된다.
+		"MAIL_FROM_ADDRESS": "no-reply@example.com"
+	}
 }

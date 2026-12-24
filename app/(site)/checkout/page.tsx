@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { getSessionUser } from '@/lib/auth/session';
+import { getAddresses } from '@/lib/db/addresses';
 import { getCartItemsByIds } from '@/lib/db/cart';
 import { getProductOptionSummary } from '@/lib/db/products';
 import { findUserById } from '@/lib/db/users';
@@ -68,7 +69,7 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
     redirect('/cart');
   }
 
-  const me = await findUserById(user.id);
+  const [me, addresses] = await Promise.all([findUserById(user.id), getAddresses(user.id)]);
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
@@ -78,6 +79,7 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
         defaultName={me?.name ?? user.name}
         defaultPhone={me?.phone ?? ''}
         defaultEmail={me?.email ?? user.email}
+        addresses={addresses}
         customerKey={`user_${user.id}`}
       />
     </main>

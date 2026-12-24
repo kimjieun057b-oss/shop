@@ -1,15 +1,20 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
 import { hashPassword, verifyPassword } from '@/lib/auth/password';
-import { getSessionUser, updateSessionUser } from '@/lib/auth/session';
-import { getUserPasswordHash, updateUserPassword, updateUserProfile } from '@/lib/db/users';
+import { destroySession, getSessionUser, updateSessionUser } from '@/lib/auth/session';
+import { getUserPasswordHash, updateUserPassword, updateUserProfile, updateUserStatus } from '@/lib/db/users';
 
 type ProfileActionState = {
   error?: string;
   success?: boolean;
+};
+
+type WithdrawActionState = {
+  error?: string;
 };
 
 const profileSchema = z.object({
@@ -85,5 +90,34 @@ async function updatePasswordAction(
   return { success: true };
 }
 
-export { updatePasswordAction, updateProfileAction };
-export type { ProfileActionState };
+const withdrawSchema = z.object({
+  password: z.string().min(1, '비밀번호를 입력해 주세요.'),
+});
+
+// 탈퇴는 계정을 지우지 않고 status만 '탈퇴'로 바꾼다. 이후 로그인 시도는 loginAction이 막는다(기존 회원관리 정책과 동일).
+async function withdrawAction(
+  _prevState: WithdrawActionState,
+  formData: FormData
+): Promise<WithdrawActionState> {
+  const sessionUser = await getSessionUser();
+  if (!sessionUser) {
+    return { error: '로그인이 필요합니다.' };
+  }
+
+  const parsed = withdrawSchema.safeParse({ password: formData.get('password') });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? '입력값을 확인해 주세요.' };
+  }
+
+  const storedHash = await getUserPasswordHash(sessionUser.id);
+  if (!storedHash || !(await verifyPassword(parsed.data.password, storedHash))) {
+    return { error: '비밀번호가 올바르지 않습니다.' };
+  }
+
+  await updateUserStatus(sessionUser.id, '탈퇴');
+  await destroySession();
+  redirect('/');
+}
+
+export { updatePasswordAction, updateProfileAction, withdrawAction };
+export type { ProfileActionState, WithdrawActionState };

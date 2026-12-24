@@ -5,9 +5,21 @@ import { z } from 'zod';
 
 import { hashPassword, verifyPassword } from '@/lib/auth/password';
 import { createSession, destroySession } from '@/lib/auth/session';
-import { createUser, findUserByEmail, updateLastLogin } from '@/lib/db/users';
+import { consumePasswordResetToken, createPasswordResetToken } from '@/lib/db/password-reset';
+import { createUser, findUserByEmail, updateLastLogin, updateUserPassword } from '@/lib/db/users';
+import { sendPasswordResetEmail } from '@/lib/email';
+import { getSiteConfig } from '@/lib/seo/site';
 
 type AuthActionState = {
+  error?: string;
+};
+
+type RequestPasswordResetState = {
+  error?: string;
+  success?: boolean;
+};
+
+type ResetPasswordState = {
   error?: string;
 };
 
@@ -93,5 +105,70 @@ async function logoutAction(): Promise<void> {
   redirect('/login');
 }
 
-export { loginAction, logoutAction, signupAction };
-export type { AuthActionState };
+const requestPasswordResetSchema = z.object({
+  email: z.string().trim().toLowerCase().email('올바른 이메일 형식이 아닙니다.'),
+});
+
+// 가입 여부와 무관하게 항상 같은 성공 메시지를 반환한다(이메일로 회원 여부가 드러나지 않도록).
+async function requestPasswordResetAction(
+  _prevState: RequestPasswordResetState,
+  formData: FormData
+): Promise<RequestPasswordResetState> {
+  const parsed = requestPasswordResetSchema.safeParse({ email: formData.get('email') });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? '입력값을 확인해 주세요.' };
+  }
+
+  const user = await findUserByEmail(parsed.data.email);
+  if (user) {
+    const siteConfig = await getSiteConfig();
+    const token = await createPasswordResetToken(user.id);
+    const resetUrl = `${siteConfig.url}/reset-password?token=${token}`;
+
+    try {
+      await sendPasswordResetEmail({ to: user.email, resetUrl, siteName: siteConfig.name });
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : '메일 발송에 실패했습니다.' };
+    }
+  }
+
+  return { success: true };
+}
+
+const resetPasswordSchema = z
+  .object({
+    token: z.string().min(1),
+    newPassword: z.string().min(8, '새 비밀번호는 8자 이상이어야 합니다.'),
+    newPasswordConfirm: z.string(),
+  })
+  .refine((data) => data.newPassword === data.newPasswordConfirm, {
+    message: '새 비밀번호가 일치하지 않습니다.',
+    path: ['newPasswordConfirm'],
+  });
+
+async function resetPasswordAction(
+  _prevState: ResetPasswordState,
+  formData: FormData
+): Promise<ResetPasswordState> {
+  const parsed = resetPasswordSchema.safeParse({
+    token: formData.get('token'),
+    newPassword: formData.get('newPassword'),
+    newPasswordConfirm: formData.get('newPasswordConfirm'),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? '입력값을 확인해 주세요.' };
+  }
+
+  const consumed = await consumePasswordResetToken(parsed.data.token);
+  if (!consumed) {
+    return { error: '링크가 만료되었거나 이미 사용되었습니다. 다시 요청해 주세요.' };
+  }
+
+  const newHash = await hashPassword(parsed.data.newPassword);
+  await updateUserPassword(consumed.userId, newHash);
+
+  redirect('/login');
+}
+
+export { loginAction, logoutAction, requestPasswordResetAction, resetPasswordAction, signupAction };
+export type { AuthActionState, RequestPasswordResetState, ResetPasswordState };

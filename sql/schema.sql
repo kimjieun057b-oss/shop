@@ -233,3 +233,17 @@ CREATE TABLE IF NOT EXISTS cs_inquiries (
 );
 
 CREATE INDEX IF NOT EXISTS idx_cs_inquiries_user_id ON cs_inquiries(user_id);
+
+-- 비밀번호 재설정 토큰: 메일로 보낸 원본 토큰은 저장하지 않고 해시만 저장한다.
+-- 재설정 요청 시 같은 회원의 미사용 토큰은 먼저 지우므로, 유효한 토큰은 회원당 항상 0~1개다.
+-- used_at이 채워지면(최초 사용 시점) 그 토큰으로는 다시 재설정할 수 없다.
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  token_hash TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user_id ON password_reset_tokens(user_id);

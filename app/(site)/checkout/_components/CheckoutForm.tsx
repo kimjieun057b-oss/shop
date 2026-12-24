@@ -6,11 +6,15 @@ import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
+import type { Address } from '@/lib/db/addresses';
 
 import { createPendingOrderAction } from '../../_actions/checkout';
 import type { CheckoutLineItem } from './types';
 
 const TOSS_CLIENT_KEY = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '';
+const MANUAL_ENTRY_VALUE = 'manual';
+const SELECT_CLASS =
+  'h-8.75 w-full rounded border border-gray-300 bg-white px-2.75 py-1 text-sm text-gray-700 outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/20';
 
 function formatPrice(value: number) {
   return `${value.toLocaleString('ko-KR')}원`;
@@ -21,16 +25,42 @@ type CheckoutFormProps = {
   defaultName: string;
   defaultPhone: string;
   defaultEmail: string;
+  addresses: Address[];
   customerKey: string;
 };
 
-function CheckoutForm({ items, defaultName, defaultPhone, defaultEmail, customerKey }: CheckoutFormProps) {
-  const [recipientName, setRecipientName] = useState(defaultName);
-  const [recipientPhone, setRecipientPhone] = useState(defaultPhone);
-  const [recipientAddress, setRecipientAddress] = useState('');
+function CheckoutForm({
+  items,
+  defaultName,
+  defaultPhone,
+  defaultEmail,
+  addresses,
+  customerKey,
+}: CheckoutFormProps) {
+  const defaultAddress = addresses.find((address) => address.isDefault) ?? addresses[0];
+
+  const [selectedAddressId, setSelectedAddressId] = useState(
+    defaultAddress ? String(defaultAddress.id) : MANUAL_ENTRY_VALUE
+  );
+  const [recipientName, setRecipientName] = useState(defaultAddress?.recipientName ?? defaultName);
+  const [recipientPhone, setRecipientPhone] = useState(defaultAddress?.recipientPhone ?? defaultPhone);
+  const [recipientAddress, setRecipientAddress] = useState(defaultAddress?.address ?? '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isWidgetReady, setWidgetReady] = useState(false);
+
+  function handleSelectAddress(value: string) {
+    setSelectedAddressId(value);
+    if (value === MANUAL_ENTRY_VALUE) {
+      setRecipientAddress('');
+      return;
+    }
+    const address = addresses.find((item) => String(item.id) === value);
+    if (!address) return;
+    setRecipientName(address.recipientName);
+    setRecipientPhone(address.recipientPhone);
+    setRecipientAddress(address.address);
+  }
 
   const widgetsRef = useRef<TossPaymentsWidgets | null>(null);
 
@@ -149,6 +179,29 @@ function CheckoutForm({ items, defaultName, defaultPhone, defaultEmail, customer
 
       <section className="flex flex-col gap-3.5 rounded-lg border border-gray-200 p-4.5">
         <h2 className="text-sm font-semibold text-gray-800">배송지 정보</h2>
+
+        {addresses.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="savedAddress" className="text-sm text-gray-500">
+              저장된 배송지
+            </label>
+            <select
+              id="savedAddress"
+              className={SELECT_CLASS}
+              value={selectedAddressId}
+              onChange={(e) => handleSelectAddress(e.target.value)}
+            >
+              {addresses.map((address) => (
+                <option key={address.id} value={address.id}>
+                  {address.label || '배송지'}
+                  {address.isDefault ? ' (기본배송지)' : ''} · {address.address}
+                </option>
+              ))}
+              <option value={MANUAL_ENTRY_VALUE}>직접 입력</option>
+            </select>
+          </div>
+        )}
+
         <div className="flex flex-col gap-1.5">
           <label htmlFor="recipientName" className="text-sm text-gray-500">
             받는 사람

@@ -41,6 +41,12 @@ function LoginForm() {
       </form>
 
       <p className="text-center text-sm text-gray-500">
+        <Link href="/forgot-password" className="font-medium text-primary">
+          비밀번호를 잊으셨나요?
+        </Link>
+      </p>
+
+      <p className="text-center text-sm text-gray-500">
         아직 계정이 없으신가요?{' '}
         <Link href="/signup" className="font-medium text-primary">
           회원가입
