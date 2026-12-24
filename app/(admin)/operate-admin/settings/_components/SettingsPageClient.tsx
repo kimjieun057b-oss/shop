@@ -11,6 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
 } from '@/components/common/Dialog';
+import { FileUpload, FileUploadItem } from '@/components/common/FileUpload';
 import { Input } from '@/components/common/Input';
 import { Textarea } from '@/components/common/Textarea';
 import { Toggle } from '@/components/common/Toggle';
@@ -38,7 +39,7 @@ import {
 } from '@/components/domain/admin';
 
 import type { AdminUser } from '@/lib/db/admin-users';
-import type { StoreSettings } from '@/lib/db/settings';
+import type { SeoFileMode, StoreSettings } from '@/lib/db/settings';
 
 import { useAdminToastContext } from '../../_components/admin-toast-context';
 import {
@@ -75,14 +76,14 @@ type SeoForm = {
   siteDescription: string;
   siteUrl: string;
   ogImagePath: string;
+  faviconUrl: string;
+  metaKeywords: string;
   searchIndexable: boolean;
+  robotsMode: SeoFileMode;
+  robotsCustomText: string;
+  llmsMode: SeoFileMode;
+  llmsCustomText: string;
 };
-
-const SEO_GENERATED_FILES = [
-  { label: 'robots.txt', path: '/robots.txt' },
-  { label: 'sitemap.xml', path: '/sitemap.xml' },
-  { label: 'llms.txt', path: '/llms.txt' },
-] as const;
 
 const ROLE_TONE: Record<AdminUser['role'], StatusBadgeTone> = {
   대표운영자: 'primary',
@@ -137,8 +138,16 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
     siteDescription: settings.seoSiteDescription,
     siteUrl: settings.seoSiteUrl,
     ogImagePath: settings.seoOgImagePath,
+    faviconUrl: settings.seoFaviconUrl,
+    metaKeywords: settings.seoMetaKeywords,
     searchIndexable: settings.seoSearchIndexable,
+    robotsMode: settings.seoRobotsMode,
+    robotsCustomText: settings.seoRobotsCustomText,
+    llmsMode: settings.seoLlmsMode,
+    llmsCustomText: settings.seoLlmsCustomText,
   });
+  const [ogImageFile, setOgImageFile] = useState<File | null>(null);
+  const [faviconFile, setFaviconFile] = useState<File | null>(null);
 
   const [isSavingStoreInfo, setSavingStoreInfo] = useState(false);
   const [isSavingShipping, setSavingShipping] = useState(false);
@@ -167,8 +176,13 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
 
   async function handleSeoSave() {
     setSavingSeo(true);
-    const result = await updateSeoSettingsAction(seo);
+    const result = await updateSeoSettingsAction(seo, ogImageFile, faviconFile);
     setSavingSeo(false);
+    if (!result.error) {
+      setOgImageFile(null);
+      setFaviconFile(null);
+      router.refresh();
+    }
     showToast(result.error ?? 'SEO 설정이 저장되었습니다.');
   }
 
@@ -422,18 +436,92 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
                 </AdminFormField>
 
                 <AdminFormField
-                  label="OG 이미지 경로"
-                  hint="카카오톡·SNS 공유 시 노출되는 썸네일 이미지 경로입니다."
+                  label="메타 키워드"
+                  hint="쉼표(,)로 구분해 5~10개 정도 입력하세요. 검색엔진에 노출되는 키워드입니다."
                 >
                   <Input
                     size="small"
-                    placeholder="/og-image.png"
-                    value={seo.ogImagePath}
+                    placeholder="예) 운동화, 스니커즈, 여성 운동화"
+                    value={seo.metaKeywords}
                     onChange={(event) =>
-                      setSeo((prev) => ({ ...prev, ogImagePath: event.target.value }))
+                      setSeo((prev) => ({ ...prev, metaKeywords: event.target.value }))
                     }
                   />
                 </AdminFormField>
+
+                <AdminFormGrid>
+                  <AdminFormField
+                    label="파비콘"
+                    hint="브라우저 탭에 표시되는 아이콘입니다. 정사각형 PNG 권장."
+                  >
+                    {faviconFile ? (
+                      <FileUploadItem
+                        label={faviconFile.name}
+                        onRemove={() => setFaviconFile(null)}
+                      />
+                    ) : seo.faviconUrl ? (
+                      <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-white px-4 py-2.5">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={seo.faviconUrl}
+                          alt="현재 등록된 파비콘"
+                          className="size-8 shrink-0 rounded object-cover"
+                        />
+                        <span className="min-w-0 flex-1 truncate text-sm text-gray-700">현재 등록된 파비콘</span>
+                        <button
+                          type="button"
+                          onClick={() => setSeo((prev) => ({ ...prev, faviconUrl: '' }))}
+                          className="inline-flex shrink-0 cursor-pointer items-center text-sm text-gray-600"
+                        >
+                          삭제
+                        </button>
+                      </div>
+                    ) : (
+                      <FileUpload
+                        title="파비콘을 올리거나 클릭해서 선택하세요"
+                        description="PNG / 최대 10MB"
+                        accept="image/*"
+                        onChange={(event) => setFaviconFile(event.target.files?.[0] ?? null)}
+                      />
+                    )}
+                  </AdminFormField>
+
+                  <AdminFormField
+                    label="대표(OG) 이미지"
+                    hint="카카오톡·SNS 공유 시 노출되는 썸네일 이미지입니다."
+                  >
+                    {ogImageFile ? (
+                      <FileUploadItem
+                        label={ogImageFile.name}
+                        onRemove={() => setOgImageFile(null)}
+                      />
+                    ) : seo.ogImagePath ? (
+                      <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-white px-4 py-2.5">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={seo.ogImagePath}
+                          alt="현재 등록된 대표 이미지"
+                          className="size-8 shrink-0 rounded object-cover"
+                        />
+                        <span className="min-w-0 flex-1 truncate text-sm text-gray-700">현재 등록된 이미지</span>
+                        <button
+                          type="button"
+                          onClick={() => setSeo((prev) => ({ ...prev, ogImagePath: '' }))}
+                          className="inline-flex shrink-0 cursor-pointer items-center text-sm text-gray-600"
+                        >
+                          삭제
+                        </button>
+                      </div>
+                    ) : (
+                      <FileUpload
+                        title="이미지를 올리거나 클릭해서 선택하세요"
+                        description="JPG, PNG / 권장 1200x630"
+                        accept="image/*"
+                        onChange={(event) => setOgImageFile(event.target.files?.[0] ?? null)}
+                      />
+                    )}
+                  </AdminFormField>
+                </AdminFormGrid>
 
                 <div className="flex items-center justify-between rounded-md border border-gray-200 bg-gray-50 px-3.75 py-3">
                   <div className="flex flex-col gap-0.5">
@@ -459,23 +547,92 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
             </AdminFormSection>
 
             <AdminFormSection
-              title="자동 생성 파일"
-              description="아래 파일들은 위 설정을 바탕으로 자동 생성되며, 직접 수정할 수 없습니다."
+              title="고급 설정"
+              description="sitemap.xml은 상품 변경 시 자동으로 갱신됩니다. robots.txt·llms.txt는 자동 생성 또는 직접 편집 중 선택할 수 있습니다."
             >
-              <div className="flex flex-col gap-2">
-                {SEO_GENERATED_FILES.map((file) => (
-                  <a
-                    key={file.path}
-                    href={file.path}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-between rounded-md border border-gray-200 px-3.75 py-3 text-sm text-gray-700 hover:border-primary/40 hover:bg-gray-50"
-                  >
-                    <span className="font-medium">{file.label}</span>
-                    <span className="text-gray-400">{file.path} 바로가기 ↗</span>
-                  </a>
-                ))}
+              <div className="flex flex-col gap-4.5">
+                <a
+                  href="/sitemap.xml"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between rounded-md border border-gray-200 px-3.75 py-3 text-sm text-gray-700 hover:border-primary/40 hover:bg-gray-50"
+                >
+                  <span className="font-medium">sitemap.xml</span>
+                  <span className="text-gray-400">/sitemap.xml 바로가기 ↗</span>
+                </a>
+
+                <div className="flex flex-col gap-2 rounded-md border border-gray-200 px-3.75 py-3">
+                  <div className="flex items-center justify-between">
+                    <a
+                      href="/robots.txt"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-medium text-gray-700 hover:text-primary"
+                    >
+                      robots.txt 바로가기 ↗
+                    </a>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-gray-400">직접 편집</span>
+                      <Toggle
+                        checked={seo.robotsMode === 'custom'}
+                        onCheckedChange={(checked) =>
+                          setSeo((prev) => ({ ...prev, robotsMode: checked ? 'custom' : 'auto' }))
+                        }
+                      />
+                    </div>
+                  </div>
+                  {seo.robotsMode === 'custom' && (
+                    <Textarea
+                      size="small"
+                      className="min-h-32 font-mono"
+                      placeholder={'User-agent: *\nAllow: /'}
+                      value={seo.robotsCustomText}
+                      onChange={(event) =>
+                        setSeo((prev) => ({ ...prev, robotsCustomText: event.target.value }))
+                      }
+                    />
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2 rounded-md border border-gray-200 px-3.75 py-3">
+                  <div className="flex items-center justify-between">
+                    <a
+                      href="/llms.txt"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-medium text-gray-700 hover:text-primary"
+                    >
+                      llms.txt 바로가기 ↗
+                    </a>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-gray-400">직접 편집</span>
+                      <Toggle
+                        checked={seo.llmsMode === 'custom'}
+                        onCheckedChange={(checked) =>
+                          setSeo((prev) => ({ ...prev, llmsMode: checked ? 'custom' : 'auto' }))
+                        }
+                      />
+                    </div>
+                  </div>
+                  {seo.llmsMode === 'custom' && (
+                    <Textarea
+                      size="small"
+                      className="min-h-32 font-mono"
+                      placeholder={`# ${seo.siteName || '사이트명'}`}
+                      value={seo.llmsCustomText}
+                      onChange={(event) =>
+                        setSeo((prev) => ({ ...prev, llmsCustomText: event.target.value }))
+                      }
+                    />
+                  )}
+                </div>
               </div>
+
+              <AdminFormActions>
+                <Button onClick={handleSeoSave} disabled={isSavingSeo}>
+                  저장
+                </Button>
+              </AdminFormActions>
             </AdminFormSection>
           </>
         )}

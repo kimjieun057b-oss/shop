@@ -51,7 +51,13 @@ CREATE TABLE IF NOT EXISTS store_settings (
   seo_site_description TEXT NOT NULL DEFAULT '',
   seo_site_url TEXT NOT NULL DEFAULT '',
   seo_og_image_path TEXT NOT NULL DEFAULT '',
+  seo_favicon_url TEXT NOT NULL DEFAULT '',
+  seo_meta_keywords TEXT NOT NULL DEFAULT '',
   seo_search_indexable INTEGER NOT NULL DEFAULT 1,
+  seo_robots_mode TEXT NOT NULL DEFAULT 'auto' CHECK (seo_robots_mode IN ('auto', 'custom')),
+  seo_robots_custom_text TEXT NOT NULL DEFAULT '',
+  seo_llms_mode TEXT NOT NULL DEFAULT 'auto' CHECK (seo_llms_mode IN ('auto', 'custom')),
+  seo_llms_custom_text TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
 

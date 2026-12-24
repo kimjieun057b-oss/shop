@@ -8,8 +8,14 @@ import {
   findAdminByEmail,
   setAdminUserStatus,
 } from '@/lib/db/admin-users';
-import { updateSeoSettings, updateShippingPolicy, updateStoreInfo } from '@/lib/db/settings';
+import {
+  updateSeoSettings,
+  updateShippingPolicy,
+  updateStoreInfo,
+  type SeoFileMode,
+} from '@/lib/db/settings';
 import { hashPassword } from '@/lib/auth/password';
+import { uploadImage } from '@/lib/storage/images';
 
 import { SETTINGS_PATH } from '../_components/nav-config';
 
@@ -56,14 +62,28 @@ type SeoSettingsInput = {
   siteDescription: string;
   siteUrl: string;
   ogImagePath: string;
+  faviconUrl: string;
+  metaKeywords: string;
   searchIndexable: boolean;
+  robotsMode: SeoFileMode;
+  robotsCustomText: string;
+  llmsMode: SeoFileMode;
+  llmsCustomText: string;
 };
 
-async function updateSeoSettingsAction(input: SeoSettingsInput): Promise<ActionResult> {
+async function updateSeoSettingsAction(
+  input: SeoSettingsInput,
+  ogImageFile?: File | null,
+  faviconFile?: File | null
+): Promise<ActionResult> {
   if (!input.siteName.trim() || !input.siteUrl.trim()) {
     return { error: '사이트명과 대표 URL을 입력해 주세요.' };
   }
-  await updateSeoSettings(input);
+
+  const ogImagePath = ogImageFile ? await uploadImage(ogImageFile, 'settings') : input.ogImagePath;
+  const faviconUrl = faviconFile ? await uploadImage(faviconFile, 'settings') : input.faviconUrl;
+
+  await updateSeoSettings({ ...input, ogImagePath, faviconUrl });
   revalidatePath(SETTINGS_PATH);
   return {};
 }

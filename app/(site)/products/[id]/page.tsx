@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/domain/seo/JsonLd';
 import { getVisibleProductById } from '@/lib/db/products';
 import { buildBreadcrumbJsonLd, buildProductJsonLd } from '@/lib/seo/schema';
-import { siteConfig } from '@/lib/seo/site';
+import { getSiteConfig } from '@/lib/seo/site';
 
 import { ProductDetailClient } from './_components/ProductDetailClient';
 
@@ -24,6 +24,7 @@ export async function generateMetadata({
     return { title: '상품을 찾을 수 없습니다' };
   }
 
+  const siteConfig = await getSiteConfig();
   const canonicalUrl = `${siteConfig.url}/products/${product.id}`;
 
   return {
@@ -56,6 +57,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   }
 
   const totalStock = product.options.reduce((sum, option) => sum + option.stock, 0);
+  const siteConfig = await getSiteConfig();
 
   const productJsonLd = buildProductJsonLd({
     id: product.id,
@@ -69,6 +71,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
     thumbnailUrl: product.thumbnailUrl,
     images: product.images,
     totalStock,
+    siteUrl: siteConfig.url,
   });
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([

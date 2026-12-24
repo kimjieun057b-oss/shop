@@ -1,16 +1,16 @@
-import { siteConfig } from "./site";
+import type { SiteConfig } from "./site";
 
-export function buildOrganizationJsonLd() {
+export function buildOrganizationJsonLd(siteConfig: SiteConfig) {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: siteConfig.name,
     url: siteConfig.url,
-    logo: `${siteConfig.url}/favicon.ico`,
+    logo: siteConfig.faviconUrl || `${siteConfig.url}/favicon.ico`,
   };
 }
 
-export function buildWebsiteJsonLd() {
+export function buildWebsiteJsonLd(siteConfig: SiteConfig) {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -36,6 +36,7 @@ export type ProductJsonLdInput = {
   thumbnailUrl: string;
   images: string[];
   totalStock: number;
+  siteUrl: string;
 };
 
 export function buildProductJsonLd(product: ProductJsonLdInput) {
@@ -55,7 +56,7 @@ export function buildProductJsonLd(product: ProductJsonLdInput) {
     category: product.categoryName,
     offers: {
       "@type": "Offer",
-      url: `${siteConfig.url}/products/${product.id}`,
+      url: `${product.siteUrl}/products/${product.id}`,
       priceCurrency: "KRW",
       price: finalPrice,
       availability:

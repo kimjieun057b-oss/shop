@@ -1,10 +1,17 @@
 import { NextResponse } from "next/server";
 
-import { siteConfig } from "@/lib/seo/site";
+import { getSiteConfig } from "@/lib/seo/site";
+
+export const dynamic = "force-dynamic";
 
 // AEO/GEO(생성형 엔진 최적화)를 위한 llms.txt — AI 크롤러가 사이트 구조를 파악하는 용도
-export function GET() {
-  const body = `# ${siteConfig.name}
+export async function GET() {
+  const siteConfig = await getSiteConfig();
+
+  const body =
+    siteConfig.llmsMode === "custom" && siteConfig.llmsCustomText.trim()
+      ? siteConfig.llmsCustomText
+      : `# ${siteConfig.name}
 
 > ${siteConfig.description}
 

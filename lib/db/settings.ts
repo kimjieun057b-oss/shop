@@ -15,7 +15,13 @@ type StoreSettingsRow = {
   seo_site_description: string;
   seo_site_url: string;
   seo_og_image_path: string;
+  seo_favicon_url: string;
+  seo_meta_keywords: string;
   seo_search_indexable: number;
+  seo_robots_mode: string;
+  seo_robots_custom_text: string;
+  seo_llms_mode: string;
+  seo_llms_custom_text: string;
 };
 
 export type StoreSettings = {
@@ -33,8 +39,16 @@ export type StoreSettings = {
   seoSiteDescription: string;
   seoSiteUrl: string;
   seoOgImagePath: string;
+  seoFaviconUrl: string;
+  seoMetaKeywords: string;
   seoSearchIndexable: boolean;
+  seoRobotsMode: SeoFileMode;
+  seoRobotsCustomText: string;
+  seoLlmsMode: SeoFileMode;
+  seoLlmsCustomText: string;
 };
+
+type SeoFileMode = 'auto' | 'custom';
 
 const DEFAULT_STORE_SETTINGS: StoreSettings = {
   storeName: '',
@@ -51,7 +65,13 @@ const DEFAULT_STORE_SETTINGS: StoreSettings = {
   seoSiteDescription: '',
   seoSiteUrl: '',
   seoOgImagePath: '',
+  seoFaviconUrl: '',
+  seoMetaKeywords: '',
   seoSearchIndexable: true,
+  seoRobotsMode: 'auto',
+  seoRobotsCustomText: '',
+  seoLlmsMode: 'auto',
+  seoLlmsCustomText: '',
 };
 
 function toStoreSettings(row: StoreSettingsRow): StoreSettings {
@@ -70,7 +90,13 @@ function toStoreSettings(row: StoreSettingsRow): StoreSettings {
     seoSiteDescription: row.seo_site_description,
     seoSiteUrl: row.seo_site_url,
     seoOgImagePath: row.seo_og_image_path,
+    seoFaviconUrl: row.seo_favicon_url,
+    seoMetaKeywords: row.seo_meta_keywords,
     seoSearchIndexable: row.seo_search_indexable === 1,
+    seoRobotsMode: row.seo_robots_mode === 'custom' ? 'custom' : 'auto',
+    seoRobotsCustomText: row.seo_robots_custom_text,
+    seoLlmsMode: row.seo_llms_mode === 'custom' ? 'custom' : 'auto',
+    seoLlmsCustomText: row.seo_llms_custom_text,
   };
 }
 
@@ -144,21 +170,37 @@ type SeoSettingsInput = {
   siteDescription: string;
   siteUrl: string;
   ogImagePath: string;
+  faviconUrl: string;
+  metaKeywords: string;
   searchIndexable: boolean;
+  robotsMode: SeoFileMode;
+  robotsCustomText: string;
+  llmsMode: SeoFileMode;
+  llmsCustomText: string;
 };
 
 async function updateSeoSettings(input: SeoSettingsInput): Promise<void> {
   const db = await getDb();
   await db
     .prepare(
-      `INSERT INTO store_settings (id, seo_site_name, seo_site_description, seo_site_url, seo_og_image_path, seo_search_indexable)
-       VALUES (1, ?, ?, ?, ?, ?)
+      `INSERT INTO store_settings (
+         id, seo_site_name, seo_site_description, seo_site_url, seo_og_image_path,
+         seo_favicon_url, seo_meta_keywords, seo_search_indexable,
+         seo_robots_mode, seo_robots_custom_text, seo_llms_mode, seo_llms_custom_text
+       )
+       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          seo_site_name = excluded.seo_site_name,
          seo_site_description = excluded.seo_site_description,
          seo_site_url = excluded.seo_site_url,
          seo_og_image_path = excluded.seo_og_image_path,
+         seo_favicon_url = excluded.seo_favicon_url,
+         seo_meta_keywords = excluded.seo_meta_keywords,
          seo_search_indexable = excluded.seo_search_indexable,
+         seo_robots_mode = excluded.seo_robots_mode,
+         seo_robots_custom_text = excluded.seo_robots_custom_text,
+         seo_llms_mode = excluded.seo_llms_mode,
+         seo_llms_custom_text = excluded.seo_llms_custom_text,
          updated_at = CURRENT_TIMESTAMP`
     )
     .bind(
@@ -166,9 +208,16 @@ async function updateSeoSettings(input: SeoSettingsInput): Promise<void> {
       input.siteDescription.trim(),
       input.siteUrl.trim(),
       input.ogImagePath.trim(),
-      input.searchIndexable ? 1 : 0
+      input.faviconUrl.trim(),
+      input.metaKeywords.trim(),
+      input.searchIndexable ? 1 : 0,
+      input.robotsMode,
+      input.robotsCustomText,
+      input.llmsMode,
+      input.llmsCustomText
     )
     .run();
 }
 
 export { getStoreSettings, updateSeoSettings, updateShippingPolicy, updateStoreInfo };
+export type { SeoFileMode };
