@@ -53,7 +53,6 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
     [product.thumbnailUrl, product.images]
   );
 
-  const [selectedImage, setSelectedImage] = useState(galleryImages[0]);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [selectedSize, setSelectedSize] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -132,32 +131,19 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
 
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:items-start lg:gap-16">
-      <div className="flex flex-col gap-3">
-        <div className="relative aspect-square w-full overflow-hidden bg-neutral-100">
-          <Image
-            src={selectedImage}
-            alt={product.name}
-            fill
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover"
-          />
-        </div>
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
-          {galleryImages.map((image, index) => (
-            <button
-              key={image}
-              type="button"
-              onClick={() => setSelectedImage(image)}
-              className={cn(
-                'relative aspect-square overflow-hidden border bg-neutral-100',
-                selectedImage === image ? 'border-black' : 'border-neutral-200'
-              )}
-              aria-label={`${product.name} 이미지 ${index + 1}`}
-            >
-              <Image src={image} alt="" fill sizes="80px" className="object-cover" />
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-col">
+        {galleryImages.map((image, index) => (
+          <div key={`${image}-${index}`} className="relative aspect-square w-full bg-neutral-100">
+            <Image
+              src={image}
+              alt={index === 0 ? product.name : ''}
+              fill
+              priority={index === 0}
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className="object-cover"
+            />
+          </div>
+        ))}
       </div>
 
       <div className="flex flex-col gap-6 lg:sticky lg:top-24">

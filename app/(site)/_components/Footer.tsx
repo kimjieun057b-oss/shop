@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 type FooterProps = {
   storeName: string;
   ownerName: string;
@@ -11,6 +13,11 @@ function Footer({ storeName, ownerName, businessNo, csPhone, csHours, csEmail }:
   return (
     <footer className="border-t border-neutral-200 bg-white">
       <div className="mx-auto max-w-(--width-shop-canvas) px-4 py-12 sm:px-6 lg:px-9">
+        <nav className="mb-8 flex gap-5 text-xs tracking-wide text-neutral-500 uppercase">
+          <Link href="/notices" className="hover:text-black">
+            공지사항
+          </Link>
+        </nav>
         <div className="flex flex-col gap-4 text-xs leading-relaxed text-neutral-500 sm:flex-row sm:justify-between">
           <div className="space-y-1">
             <p className="font-semibold text-neutral-700">{storeName}</p>

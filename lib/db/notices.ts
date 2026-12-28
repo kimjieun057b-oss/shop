@@ -28,6 +28,16 @@ async function getNotices(): Promise<NoticeListItem[]> {
   return results.map(toNoticeListItem);
 }
 
+// 쇼핑몰 고객 화면(공지사항 목록)용. 공지사항은 숨김 상태가 없어 전부 노출 대상이며,
+// 고정(is_pinned) 글을 최신순보다 앞에 둔다.
+async function getPublicNotices(): Promise<NoticeListItem[]> {
+  const db = await getDb();
+  const { results } = await db
+    .prepare('SELECT * FROM notices ORDER BY is_pinned DESC, created_at DESC')
+    .all<NoticeRow>();
+  return results.map(toNoticeListItem);
+}
+
 async function getNoticeById(id: number): Promise<NoticeListItem | null> {
   const db = await getDb();
   const row = await db.prepare('SELECT * FROM notices WHERE id = ?').bind(id).first<NoticeRow>();
@@ -62,4 +72,12 @@ async function setNoticePinned(id: number, isPinned: boolean): Promise<void> {
     .run();
 }
 
-export { createNotice, deleteNotice, getNoticeById, getNotices, setNoticePinned, updateNotice };
+export {
+  createNotice,
+  deleteNotice,
+  getNoticeById,
+  getNotices,
+  getPublicNotices,
+  setNoticePinned,
+  updateNotice,
+};
