@@ -37,7 +37,7 @@ import {
 
 import { useAdminToastContext } from '../../_components/admin-toast-context';
 import { NOTICES_PATH } from '../../_components/nav-config';
-import { deleteNoticeAction, setNoticePinnedAction } from '../actions';
+import { deleteNoticeAction, setNoticePinnedAction, updatePolicyDocumentAction } from '../actions';
 import type { NoticeListItem, PolicyDocument } from './types';
 
 const PAGE_SIZE = 10;
@@ -52,35 +52,16 @@ type SortOption = 'latest' | 'oldest';
 type NoticeMainTab = '공지사항' | '약관·정책';
 const NOTICE_MAIN_TABS: NoticeMainTab[] = ['공지사항', '약관·정책'];
 
-// 공지사항과 달리 등록/삭제가 없는 단일 문서 2건의 데모 초기값.
-const POLICIES_INITIAL: PolicyDocument[] = [
-  {
-    id: 'privacy',
-    title: '개인정보처리방침',
-    effectiveDate: '2026-12-15',
-    content:
-      '브랜드 스토어(이하 "회사")는 「개인정보보호법」에 따라 이용자의 개인정보를 소중히 보호하고 있습니다.\n\n제1조(수집하는 개인정보 항목)\n회사는 회원가입, 주문·배송을 위해 이름, 이메일, 휴대폰번호, 배송지 주소를 수집합니다.\n\n제2조(개인정보의 보유 및 이용기간)\n회원 탈퇴 시 지체 없이 파기하며, 관계 법령에 따라 보존이 필요한 경우 해당 기간 동안 보관합니다.',
-    updatedAt: '2026-12-01',
-  },
-  {
-    id: 'terms',
-    title: '서비스 이용약관',
-    effectiveDate: '2026-12-01',
-    content:
-      '제1조(목적)\n이 약관은 브랜드 스토어(이하 "회사")가 제공하는 쇼핑몰 서비스의 이용 조건 및 절차에 관한 사항을 정함을 목적으로 합니다.\n\n제2조(용어의 정의)\n"회원"이란 회사와 서비스 이용계약을 체결하고 아이디를 부여받은 자를 말합니다.\n\n제3조(약관의 효력 및 변경)\n회사는 필요한 경우 관계 법령을 위배하지 않는 범위에서 이 약관을 변경할 수 있습니다.',
-    updatedAt: '2026-11-20',
-  },
-];
-
 function todayAsDateString() {
   return new Date().toISOString().slice(0, 10);
 }
 
 type NoticesPageClientProps = {
   notices: NoticeListItem[];
+  policies: PolicyDocument[];
 };
 
-function NoticesPageClient({ notices: initialNotices }: NoticesPageClientProps) {
+function NoticesPageClient({ notices: initialNotices, policies: initialPolicies }: NoticesPageClientProps) {
   const { showToast } = useAdminToastContext();
 
   const [mainTab, setMainTab] = useState<NoticeMainTab>('공지사항');
@@ -93,7 +74,7 @@ function NoticesPageClient({ notices: initialNotices }: NoticesPageClientProps) 
 
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
 
-  const [policies, setPolicies] = useState<PolicyDocument[]>(POLICIES_INITIAL);
+  const [policies, setPolicies] = useState<PolicyDocument[]>(initialPolicies);
 
   const summary = useMemo(() => {
     const pinned = notices.filter((notice) => notice.isPinned).length;
@@ -186,19 +167,31 @@ function NoticesPageClient({ notices: initialNotices }: NoticesPageClientProps) 
     );
   }
 
-  function handlePolicySave(id: PolicyDocument['id']) {
+  async function handlePolicySave(id: PolicyDocument['id']) {
     const target = policies.find((policy) => policy.id === id);
     if (!target) return;
     if (!target.effectiveDate.trim() || !target.content.trim()) {
       showToast('시행일과 본문을 입력해 주세요.');
       return;
     }
+
+    const prevPolicies = policies;
     setPolicies((prev) =>
       prev.map((policy) =>
         policy.id === id ? { ...policy, updatedAt: todayAsDateString() } : policy
       )
     );
-    showToast(`${target.title}이(가) 저장되었습니다.`);
+
+    try {
+      await updatePolicyDocumentAction(id, {
+        effectiveDate: target.effectiveDate,
+        content: target.content,
+      });
+      showToast(`${target.title}이(가) 저장되었습니다.`);
+    } catch {
+      setPolicies(prevPolicies);
+      showToast('저장 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    }
   }
 
   return (
@@ -258,10 +251,6 @@ function NoticesPageClient({ notices: initialNotices }: NoticesPageClientProps) 
               </AdminFormActions>
             </AdminFormSection>
           ))}
-
-          <div className="text-right text-sm text-gray-400">
-            ※ 데모 화면이며, 저장 내용은 실제로 저장되지 않습니다.
-          </div>
         </div>
       ) : (
         <>

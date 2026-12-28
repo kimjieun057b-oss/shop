@@ -66,7 +66,29 @@ function SignupForm() {
           name="agreeTerms"
           size="medium"
           required
-          label="(필수) 이용약관 및 개인정보처리방침에 동의합니다."
+          label={
+            <span>
+              (필수){' '}
+              <Link
+                href="/terms"
+                target="_blank"
+                className="underline"
+                onClick={(event) => event.stopPropagation()}
+              >
+                이용약관
+              </Link>{' '}
+              및{' '}
+              <Link
+                href="/privacy"
+                target="_blank"
+                className="underline"
+                onClick={(event) => event.stopPropagation()}
+              >
+                개인정보처리방침
+              </Link>
+              에 동의합니다.
+            </span>
+          }
         />
 
         {state.error && <p className="text-sm text-system-alert">{state.error}</p>}

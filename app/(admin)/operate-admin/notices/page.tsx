@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { getNotices } from '@/lib/db/notices';
+import { getPolicyDocuments } from '@/lib/db/policies';
 
 import { NoticesPageClient } from './_components/NoticesPageClient';
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function NoticesPage() {
-  const notices = await getNotices();
+  const [notices, policies] = await Promise.all([getNotices(), getPolicyDocuments()]);
 
-  return <NoticesPageClient notices={notices} />;
+  return <NoticesPageClient notices={notices} policies={policies} />;
 }

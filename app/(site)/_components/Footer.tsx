@@ -17,6 +17,15 @@ function Footer({ storeName, ownerName, businessNo, csPhone, csHours, csEmail }:
           <Link href="/notices" className="hover:text-black">
             공지사항
           </Link>
+          <Link href="/faqs" className="hover:text-black">
+            FAQ
+          </Link>
+          <Link href="/terms" className="hover:text-black">
+            이용약관
+          </Link>
+          <Link href="/privacy" className="font-semibold text-neutral-900 hover:text-black">
+            개인정보처리방침
+          </Link>
         </nav>
         <div className="flex flex-col gap-4 text-xs leading-relaxed text-neutral-500 sm:flex-row sm:justify-between">
           <div className="space-y-1">

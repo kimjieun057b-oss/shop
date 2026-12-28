@@ -103,6 +103,17 @@ CREATE TABLE IF NOT EXISTS notices (
   updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
 
+-- 공지사항관리 '약관·정책' 탭: 개인정보처리방침/이용약관 단일 문서 2건.
+-- 등록/삭제 없이 id가 고정된 2행만 존재하며, 행이 없으면 애플리케이션 코드의
+-- 기본값(lib/db/policies.ts)을 그대로 보여준다(store_settings와 같은 패턴).
+CREATE TABLE IF NOT EXISTS policy_documents (
+  id TEXT PRIMARY KEY CHECK (id IN ('privacy', 'terms')),
+  title TEXT NOT NULL,
+  effective_date TEXT NOT NULL,
+  content TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
 -- 카테고리관리: 상품을 분류하는 카테고리. status가 '숨김'이어도 기존에 연결된
 -- 상품·주문 데이터는 그대로 남아 있어야 하므로 삭제 대신 숨김 처리로 운영한다.
 CREATE TABLE IF NOT EXISTS categories (
