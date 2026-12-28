@@ -162,6 +162,8 @@ function CheckoutForm({
             <Image
               src={item.thumbnailUrl}
               alt={item.name}
+              width={64}
+              height={64}
               className="size-16 shrink-0 rounded-md object-cover"
             />
             <div className="flex min-w-0 flex-1 flex-col gap-1">

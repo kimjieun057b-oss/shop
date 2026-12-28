@@ -225,6 +225,8 @@ function ProductsPageClient({ products, categories }: ProductsPageClientProps) {
                           <Image
                             src={product.thumbnailUrl}
                             alt={product.name}
+                            width={34}
+                            height={34}
                             className="size-8.5 rounded object-cover"
                           />
                         }

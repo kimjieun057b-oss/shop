@@ -333,6 +333,8 @@ function ProductForm({ mode, productId, categories, initialValues }: ProductForm
             <Image
               src={values.thumbnailPreviewUrl}
               alt="현재 등록된 상품 이미지"
+              width={44}
+              height={44}
               className="size-11 shrink-0 rounded object-cover"
             />
             <span className="min-w-0 flex-1 truncate text-sm text-gray-700">

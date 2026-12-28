@@ -128,11 +128,13 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
       <div className="flex flex-col gap-3">
-        <div className="aspect-square w-full overflow-hidden rounded-lg bg-gray-100 sm:rounded-xl">
+        <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-gray-100 sm:rounded-xl">
           <Image
             src={selectedImage}
             alt={product.name}
-            className="h-full w-full object-cover"
+            fill
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            className="object-cover"
           />
         </div>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
@@ -142,7 +144,7 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
               type="button"
               onClick={() => setSelectedImage(image)}
               className={cn(
-                'aspect-square overflow-hidden rounded-md border bg-gray-100',
+                'relative aspect-square overflow-hidden rounded-md border bg-gray-100',
                 selectedImage === image ? 'border-primary' : 'border-gray-200'
               )}
               aria-label={`${product.name} 이미지 ${index + 1}`}
@@ -150,7 +152,9 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
               <Image
                 src={image}
                 alt=""
-                className="h-full w-full object-cover"
+                fill
+                sizes="80px"
+                className="object-cover"
               />
             </button>
           ))}
