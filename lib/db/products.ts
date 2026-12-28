@@ -279,6 +279,67 @@ async function getVisibleProducts(options: {
   return results.map(toProductListItem);
 }
 
+export type ProductSort = 'latest' | 'price_asc' | 'price_desc';
+
+// 쇼핑몰 상품목록 페이지용. 카테고리/검색어/정렬/페이지네이션을 모두 지원한다.
+async function getVisibleProductsPaged(options: {
+  categoryId?: number;
+  filter?: 'new' | 'best';
+  q?: string;
+  sort?: ProductSort;
+  page?: number;
+  pageSize?: number;
+}): Promise<{ items: ProductListItem[]; total: number }> {
+  const db = await getDb();
+  const page = options.page && options.page > 0 ? options.page : 1;
+  const pageSize = options.pageSize && options.pageSize > 0 ? options.pageSize : 20;
+
+  const conditions = [`p.status = '진열'`];
+  const params: (string | number)[] = [];
+
+  if (options.categoryId) {
+    conditions.push('p.category_id = ?');
+    params.push(options.categoryId);
+  }
+  if (options.filter === 'new') conditions.push('p.is_new = 1');
+  if (options.filter === 'best') conditions.push('p.is_best = 1');
+  if (options.q) {
+    conditions.push('(p.name LIKE ? OR p.brand LIKE ?)');
+    const keyword = `%${options.q}%`;
+    params.push(keyword, keyword);
+  }
+
+  const whereClause = conditions.join(' AND ');
+  const orderClause =
+    options.sort === 'price_asc'
+      ? 'ORDER BY COALESCE(p.discount_price, p.price) ASC'
+      : options.sort === 'price_desc'
+        ? 'ORDER BY COALESCE(p.discount_price, p.price) DESC'
+        : 'ORDER BY p.created_at DESC, p.id DESC';
+
+  const [{ results }, totalRow] = await Promise.all([
+    db
+      .prepare(
+        `SELECT p.*, c.name AS category_name, COALESCE(SUM(o.stock), 0) AS stock, COUNT(o.id) AS option_count
+         FROM products p
+         JOIN categories c ON c.id = p.category_id
+         LEFT JOIN product_options o ON o.product_id = p.id
+         WHERE ${whereClause}
+         GROUP BY p.id
+         ${orderClause}
+         LIMIT ? OFFSET ?`
+      )
+      .bind(...params, pageSize, (page - 1) * pageSize)
+      .all<ProductListRow>(),
+    db
+      .prepare(`SELECT COUNT(*) AS count FROM products p WHERE ${whereClause}`)
+      .bind(...params)
+      .first<{ count: number }>(),
+  ]);
+
+  return { items: results.map(toProductListItem), total: totalRow?.count ?? 0 };
+}
+
 async function getVisibleProductsForSitemap(): Promise<{ id: number; createdAt: string }[]> {
   const db = await getDb();
   const { results } = await db
@@ -386,5 +447,6 @@ export {
   getVisibleProductById,
   getVisibleProducts,
   getVisibleProductsForSitemap,
+  getVisibleProductsPaged,
   updateProduct,
 };
