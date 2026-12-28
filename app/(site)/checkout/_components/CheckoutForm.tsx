@@ -2,6 +2,7 @@
 
 import { loadTossPayments } from '@tosspayments/tosspayments-sdk';
 import type { TossPaymentsWidgets } from '@tosspayments/tosspayments-sdk';
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
@@ -10,12 +11,12 @@ import type { Address } from '@/lib/db/addresses';
 
 import { createPendingOrderAction } from '../../_actions/checkout';
 import type { CheckoutLineItem } from './types';
-import Image from 'next/image';
 
 const TOSS_CLIENT_KEY = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '';
 const MANUAL_ENTRY_VALUE = 'manual';
+const INPUT_CLASS = 'rounded-none border-neutral-300 focus-visible:border-black focus-visible:ring-black/10';
 const SELECT_CLASS =
-  'h-8.75 w-full rounded border border-gray-300 bg-white px-2.75 py-1 text-sm text-gray-700 outline-none focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/20';
+  'h-8.75 w-full border border-neutral-300 bg-white px-2.75 py-1 text-sm text-neutral-700 outline-none focus-visible:border-black focus-visible:ring-2 focus-visible:ring-black/10';
 
 function formatPrice(value: number) {
   return `${value.toLocaleString('ko-KR')}원`;
@@ -155,8 +156,8 @@ function CheckoutForm({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="flex flex-col divide-y divide-gray-100 rounded-lg border border-gray-200">
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col divide-y divide-neutral-100 border border-neutral-200">
         {items.map((item) => (
           <div key={item.productOptionId} className="flex items-center gap-3.5 p-4">
             <Image
@@ -164,27 +165,27 @@ function CheckoutForm({
               alt={item.name}
               width={64}
               height={64}
-              className="size-16 shrink-0 rounded-md object-cover"
+              className="size-16 shrink-0 bg-neutral-100 object-cover"
             />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="truncate text-sm font-medium text-gray-900">{item.name}</span>
-              <span className="text-sm text-gray-400">
+              <span className="truncate text-sm text-neutral-900">{item.name}</span>
+              <span className="text-sm text-neutral-400">
                 {item.color} / {item.size} · {item.quantity}개
               </span>
             </div>
-            <span className="shrink-0 text-sm font-semibold text-gray-900">
+            <span className="shrink-0 text-sm font-semibold text-neutral-900">
               {formatPrice(item.unitPrice * item.quantity)}
             </span>
           </div>
         ))}
       </section>
 
-      <section className="flex flex-col gap-3.5 rounded-lg border border-gray-200 p-4.5">
-        <h2 className="text-sm font-semibold text-gray-800">배송지 정보</h2>
+      <section className="flex flex-col gap-3.5">
+        <h2 className="text-xs font-semibold tracking-wide text-neutral-900 uppercase">배송지 정보</h2>
 
         {addresses.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="savedAddress" className="text-sm text-gray-500">
+            <label htmlFor="savedAddress" className="text-sm text-neutral-500">
               저장된 배송지
             </label>
             <select
@@ -205,35 +206,38 @@ function CheckoutForm({
         )}
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="recipientName" className="text-sm text-gray-500">
+          <label htmlFor="recipientName" className="text-sm text-neutral-500">
             받는 사람
           </label>
           <Input
             id="recipientName"
             size="small"
+            className={INPUT_CLASS}
             value={recipientName}
             onChange={(e) => setRecipientName(e.target.value)}
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="recipientPhone" className="text-sm text-gray-500">
+          <label htmlFor="recipientPhone" className="text-sm text-neutral-500">
             연락처
           </label>
           <Input
             id="recipientPhone"
             size="small"
+            className={INPUT_CLASS}
             placeholder="010-1234-5678"
             value={recipientPhone}
             onChange={(e) => setRecipientPhone(e.target.value)}
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="recipientAddress" className="text-sm text-gray-500">
+          <label htmlFor="recipientAddress" className="text-sm text-neutral-500">
             배송지 주소
           </label>
           <Input
             id="recipientAddress"
             size="small"
+            className={INPUT_CLASS}
             placeholder="예) 서울특별시 강남구 테헤란로 123, 4층"
             value={recipientAddress}
             onChange={(e) => setRecipientAddress(e.target.value)}
@@ -241,23 +245,28 @@ function CheckoutForm({
         </div>
       </section>
 
-      <section className="flex flex-col gap-3.5 rounded-lg border border-gray-200 p-4.5">
-        <h2 className="text-sm font-semibold text-gray-800">결제 수단</h2>
+      <section className="flex flex-col gap-3.5">
+        <h2 className="text-xs font-semibold tracking-wide text-neutral-900 uppercase">결제 수단</h2>
         <div id="toss-payment-method" />
         <div id="toss-agreement" />
         {!isWidgetReady && !error && (
-          <p className="text-sm text-gray-400">결제 모듈을 불러오는 중입니다...</p>
+          <p className="text-sm text-neutral-400">결제 모듈을 불러오는 중입니다...</p>
         )}
       </section>
 
-      <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-5 py-4">
-        <span className="text-sm font-medium text-gray-700">총 결제금액</span>
-        <span className="text-lg font-bold text-gray-900">{formatPrice(totalPrice)}</span>
+      <div className="flex items-center justify-between border-y border-neutral-200 py-4">
+        <span className="text-sm text-neutral-700">총 결제금액</span>
+        <span className="text-lg font-bold text-neutral-900">{formatPrice(totalPrice)}</span>
       </div>
 
-      {error && <p className="text-sm text-system-alert">{error}</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
 
-      <Button size="large" onClick={handleSubmit} disabled={isSubmitting || !isWidgetReady}>
+      <Button
+        variant="shopPrimary"
+        size="large"
+        onClick={handleSubmit}
+        disabled={isSubmitting || !isWidgetReady}
+      >
         {formatPrice(totalPrice)} 결제하기
       </Button>
     </div>

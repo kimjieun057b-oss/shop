@@ -15,9 +15,16 @@ const checkboxControlVariants = cva(
         large: 'size-6',
         medium: 'size-4.5',
       },
+      // 쇼핑몰(고객) 화면 전용 — docs/DESIGN_SYSTEM_SHOP.md. 어드민(primary/blue)과
+      // 톤을 공유하지 않는 모노크롬 체크박스. 기존 admin 사용처는 기본값 그대로 유지.
+      tone: {
+        default: '',
+        shop: 'rounded-none border-neutral-300 focus-visible:ring-black data-checked:border-black',
+      },
     },
     defaultVariants: {
       size: 'large',
+      tone: 'default',
     },
   }
 );
@@ -31,9 +38,14 @@ const checkboxIndicatorVariants = cva(
         large: 'size-4',
         medium: 'size-3',
       },
+      tone: {
+        default: '',
+        shop: 'bg-black',
+      },
     },
     defaultVariants: {
       size: 'large',
+      tone: 'default',
     },
   }
 );
@@ -42,12 +54,14 @@ const checkboxLabelClassName = 'text-sm text-gray-700';
 const checkboxDescriptionClassName = 'text-sm text-gray-400';
 
 type CheckboxSize = VariantProps<typeof checkboxControlVariants>['size'];
+type CheckboxTone = VariantProps<typeof checkboxControlVariants>['tone'];
 
 type CheckBoxProps = Omit<
   CheckboxPrimitive.Root.Props,
   'className' | 'children'
 > & {
   size?: CheckboxSize;
+  tone?: CheckboxTone;
   className?: string;
   label?: ReactNode;
   description?: ReactNode;
@@ -55,6 +69,7 @@ type CheckBoxProps = Omit<
 
 function CheckBox({
   size = 'large',
+  tone = 'default',
   className,
   label,
   description,
@@ -64,14 +79,14 @@ function CheckBox({
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        checkboxControlVariants({ size }),
+        checkboxControlVariants({ size, tone }),
         !label && !description && className
       )}
       {...props}
     >
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"
-        className={checkboxIndicatorVariants({ size })}
+        className={checkboxIndicatorVariants({ size, tone })}
         style={
           {
             '--checkbox-icon': `url(/icons/checkbox-check.svg)`,
