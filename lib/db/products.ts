@@ -254,6 +254,31 @@ async function getProductOptionSummary(productOptionId: number): Promise<Product
   };
 }
 
+// 쇼핑몰 고객 화면(홈/상품목록)용. 진열 상태 상품만 노출한다.
+async function getVisibleProducts(options: {
+  filter?: 'new' | 'best';
+  limit?: number;
+}): Promise<ProductListItem[]> {
+  const db = await getDb();
+  const filterClause =
+    options.filter === 'new' ? 'AND p.is_new = 1' : options.filter === 'best' ? 'AND p.is_best = 1' : '';
+
+  const { results } = await db
+    .prepare(
+      `SELECT p.*, c.name AS category_name, COALESCE(SUM(o.stock), 0) AS stock, COUNT(o.id) AS option_count
+       FROM products p
+       JOIN categories c ON c.id = p.category_id
+       LEFT JOIN product_options o ON o.product_id = p.id
+       WHERE p.status = '진열' ${filterClause}
+       GROUP BY p.id
+       ORDER BY p.created_at DESC, p.id DESC
+       LIMIT ?`
+    )
+    .bind(options.limit ?? -1)
+    .all<ProductListRow>();
+  return results.map(toProductListItem);
+}
+
 async function getVisibleProductsForSitemap(): Promise<{ id: number; createdAt: string }[]> {
   const db = await getDb();
   const { results } = await db
@@ -359,6 +384,7 @@ export {
   getProducts,
   getRecentProductsForDashboard,
   getVisibleProductById,
+  getVisibleProducts,
   getVisibleProductsForSitemap,
   updateProduct,
 };
