@@ -32,6 +32,8 @@ export type ProductDetailData = {
   isBest: boolean;
   thumbnailUrl: string;
   images: string[];
+  ratingAvg: number;
+  reviewCount: number;
   options: ProductOption[];
 };
 
@@ -167,6 +169,12 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
           <h1 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
             {product.name}
           </h1>
+          {product.reviewCount > 0 && (
+            <a href="#reviews" className="flex items-center gap-1 text-sm text-neutral-600">
+              <span className="text-neutral-900">★ {product.ratingAvg.toFixed(1)}</span>
+              <span className="underline underline-offset-2">리뷰 {product.reviewCount}개</span>
+            </a>
+          )}
         </div>
 
         <div className="flex flex-col gap-1 border-b border-neutral-200 pb-6">

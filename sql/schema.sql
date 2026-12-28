@@ -154,6 +154,10 @@ CREATE TABLE IF NOT EXISTS products (
   is_best INTEGER NOT NULL DEFAULT 0,
   thumbnail_url TEXT NOT NULL DEFAULT '',
   images_json TEXT NOT NULL DEFAULT '[]',
+  -- rating_avg/review_count는 reviews 테이블의 비정규화 캐시다. 상품 목록/정렬에서 매번
+  -- AVG/COUNT 집계를 하지 않도록 리뷰가 등록/수정/삭제(숨김 포함)될 때마다 애플리케이션이 재계산해 갱신한다.
+  rating_avg REAL NOT NULL DEFAULT 0,
+  review_count INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
   updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
@@ -221,6 +225,31 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
+
+-- 상품 리뷰/평점: 구매 인증 리뷰. order_item_id에 UNIQUE 제약을 둬서 실제 주문한 상품
+-- 옵션(order_items) 1건당 리뷰 1건만 작성할 수 있게 하고, 가짜/중복 리뷰를 막는다.
+-- (주문 자체가 아니라 order_item에 거는 이유는 한 주문에 상품이 여러 개 담길 수 있어서다.)
+-- images_json은 포토리뷰 이미지 URL 배열을 담는 JSON 텍스트로, products.images_json과 같은 패턴이다.
+-- status는 관리자가 신고/부적절한 리뷰를 숨길 때 쓰는 노출 스위치이며, 숨겨도 데이터는 삭제하지 않는다
+-- (숨김 처리 시에는 products.review_count/rating_avg 재계산에서도 제외해야 한다).
+-- admin_reply/replied_at은 cs_inquiries와 같은 패턴으로, 리뷰 1건당 운영자 답글은 1개만 허용한다.
+CREATE TABLE IF NOT EXISTS reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  order_item_id INTEGER NOT NULL UNIQUE REFERENCES order_items(id),
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  content TEXT NOT NULL,
+  images_json TEXT NOT NULL DEFAULT '[]',
+  status TEXT NOT NULL DEFAULT '노출',
+  admin_reply TEXT,
+  replied_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+CREATE INDEX IF NOT EXISTS idx_reviews_product_id ON reviews(product_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_user_id ON reviews(user_id);
 
 -- 배송지록: 마이페이지에서 회원이 직접 등록/수정/삭제하는 배송지 목록.
 -- is_default는 회원당 최대 1개만 1이어야 하며, 애플리케이션에서 기본배송지를

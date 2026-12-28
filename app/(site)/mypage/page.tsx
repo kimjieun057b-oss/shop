@@ -59,6 +59,15 @@ export default async function MyPage() {
           </span>
         </Link>
         <Link
+          href="/mypage/reviews"
+          className="flex items-center justify-between py-4 text-sm text-neutral-800 hover:text-black"
+        >
+          내가 쓴 리뷰
+          <span aria-hidden className="text-neutral-400">
+            →
+          </span>
+        </Link>
+        <Link
           href="/mypage/inquiries"
           className="flex items-center justify-between py-4 text-sm text-neutral-800 hover:text-black"
         >

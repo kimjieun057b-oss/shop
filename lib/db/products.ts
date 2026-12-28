@@ -29,6 +29,8 @@ type ProductRow = {
   is_best: number;
   thumbnail_url: string;
   images_json: string;
+  rating_avg: number;
+  review_count: number;
   created_at: string;
   updated_at: string;
 };
@@ -69,6 +71,8 @@ export type ProductDetail = {
   isBest: boolean;
   thumbnailUrl: string;
   images: string[];
+  ratingAvg: number;
+  reviewCount: number;
   createdAt: string;
   options: ProductOptionItem[];
 };
@@ -191,6 +195,8 @@ async function getProductById(id: number): Promise<ProductDetail | null> {
     isBest: row.is_best === 1,
     thumbnailUrl: row.thumbnail_url,
     images: JSON.parse(row.images_json) as string[],
+    ratingAvg: row.rating_avg,
+    reviewCount: row.review_count,
     createdAt: row.created_at,
     options,
   };
