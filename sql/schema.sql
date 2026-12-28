@@ -103,6 +103,17 @@ CREATE TABLE IF NOT EXISTS notices (
   updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
 
+-- FAQ관리: 쇼핑몰에 노출되는 자주 묻는 질문(문의게시판). 공지사항과 동일한 구조로 둔다.
+-- is_pinned인 글은 등록일과 무관하게 목록 상단에 고정 노출된다.
+CREATE TABLE IF NOT EXISTS faqs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  is_pinned INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
 -- 공지사항관리 '약관·정책' 탭: 개인정보처리방침/이용약관 단일 문서 2건.
 -- 등록/삭제 없이 id가 고정된 2행만 존재하며, 행이 없으면 애플리케이션 코드의
 -- 기본값(lib/db/policies.ts)을 그대로 보여준다(store_settings와 같은 패턴).
