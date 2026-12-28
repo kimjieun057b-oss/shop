@@ -19,8 +19,8 @@ const buttonVariants = cva(
           'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 active:bg-gray-100 disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-500',
         // 쇼핑몰(고객) 화면 전용 — docs/DESIGN_SYSTEM_SHOP.md 5.1절. 어드민 variant와 토큰을
         // 공유하지 않으며(neutral/black/white), 모서리도 각지게(rounded-none) 둔다.
-        shopPrimary: 'rounded-none border border-black bg-black text-white hover:bg-neutral-800 disabled:border-neutral-300 disabled:bg-neutral-300 disabled:text-neutral-500',
-        shopOutline: 'rounded-none border border-black bg-white text-black hover:bg-neutral-50 active:bg-neutral-100 disabled:border-neutral-200 disabled:text-neutral-400',
+        shopPrimary: 'rounded-none border border-black bg-black text-white uppercase tracking-wide hover:bg-neutral-800 focus-visible:ring-black/30 disabled:border-neutral-300 disabled:bg-neutral-300 disabled:text-neutral-500',
+        shopOutline: 'rounded-none border border-black bg-white text-black uppercase tracking-wide hover:bg-neutral-50 focus-visible:ring-black/30 active:bg-neutral-100 disabled:border-neutral-200 disabled:text-neutral-400',
       },
       size: {
         giant: 'gap-2.5 px-6 py-3.25 text-sm [&_svg]:size-5 [&_img]:size-5',

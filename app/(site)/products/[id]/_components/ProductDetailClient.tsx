@@ -1,15 +1,14 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
-import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { cn } from '@/lib/utils';
 
 import { addToCartAction } from '../../../_actions/cart';
-import Image from 'next/image';
 
 type ProductOption = {
   id: string;
@@ -38,6 +37,12 @@ export type ProductDetailData = {
 
 function formatPrice(value: number) {
   return `${value.toLocaleString('ko-KR')}원`;
+}
+
+// 선택 안내/품절 같은 유효성 안내만 에러로 보고, 나머지(담김/이동 안내)는 중립 톤으로 둔다
+// (docs/DESIGN_SYSTEM_SHOP.md 1장 — 포인트 컬러 없이 폼 에러만 예외적으로 빨간색 사용).
+function isErrorFeedback(message: string) {
+  return message.includes('선택해') || message.includes('품절') || message.includes('오류');
 }
 
 export function ProductDetailClient({ product }: { product: ProductDetailData }) {
@@ -126,9 +131,9 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:items-start lg:gap-16">
       <div className="flex flex-col gap-3">
-        <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-gray-100 sm:rounded-xl">
+        <div className="relative aspect-square w-full overflow-hidden bg-neutral-100">
           <Image
             src={selectedImage}
             alt={product.name}
@@ -144,64 +149,58 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
               type="button"
               onClick={() => setSelectedImage(image)}
               className={cn(
-                'relative aspect-square overflow-hidden rounded-md border bg-gray-100',
-                selectedImage === image ? 'border-primary' : 'border-gray-200'
+                'relative aspect-square overflow-hidden border bg-neutral-100',
+                selectedImage === image ? 'border-black' : 'border-neutral-200'
               )}
               aria-label={`${product.name} 이미지 ${index + 1}`}
             >
-              <Image
-                src={image}
-                alt=""
-                fill
-                sizes="80px"
-                className="object-cover"
-              />
+              <Image src={image} alt="" fill sizes="80px" className="object-cover" />
             </button>
           ))}
         </div>
       </div>
 
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6 lg:sticky lg:top-24">
         <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {product.isNew && <Badge variant="primary">NEW</Badge>}
-            {product.isBest && <Badge variant="warning">BEST</Badge>}
-            <Badge variant="default">{product.categoryName}</Badge>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs tracking-wide text-neutral-500 uppercase">
+              {product.categoryName}
+            </span>
+            {product.isNew && (
+              <span className="text-[11px] font-semibold tracking-wide text-neutral-900 uppercase">
+                New
+              </span>
+            )}
+            {product.isBest && (
+              <span className="text-[11px] font-semibold tracking-wide text-neutral-900 uppercase">
+                Best
+              </span>
+            )}
           </div>
-          <p className="text-sm font-medium text-gray-500">{product.brand}</p>
-          <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">{product.name}</h1>
+          <p className="text-sm text-neutral-500">{product.brand}</p>
+          <h1 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+            {product.name}
+          </h1>
         </div>
 
-        <div className="flex flex-col gap-1 border-b border-gray-200 pb-5">
-          {product.discountPrice != null ? (
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-system-alert">
-                {product.discountRate}%
-              </span>
-              <span className="text-xl font-bold text-gray-900 sm:text-2xl">
-                {formatPrice(product.discountPrice)}
-              </span>
-            </div>
-          ) : (
-            <span className="text-xl font-bold text-gray-900 sm:text-2xl">
-              {formatPrice(product.price)}
+        <div className="flex flex-col gap-1 border-b border-neutral-200 pb-6">
+          <div className="flex items-baseline gap-2">
+            <span className="text-xl font-bold text-neutral-900 sm:text-2xl">
+              {formatPrice(basePrice)}
             </span>
-          )}
-          {product.discountPrice != null && (
-            <span className="text-sm text-gray-400 line-through">
-              {formatPrice(product.price)}
-            </span>
-          )}
+            {product.discountPrice != null && (
+              <span className="text-sm text-neutral-400 line-through">
+                {formatPrice(product.price)}
+              </span>
+            )}
+          </div>
+          <p className="text-sm leading-relaxed text-neutral-700">{product.description}</p>
+          {product.material && <p className="text-sm text-neutral-500">소재 {product.material}</p>}
         </div>
 
-        <p className="text-sm whitespace-pre-line text-gray-600">{product.description}</p>
-        {product.material && (
-          <p className="text-sm text-gray-500">소재: {product.material}</p>
-        )}
-
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-gray-700">색상</span>
+            <span className="text-xs tracking-wide text-neutral-500 uppercase">색상</span>
             <div className="flex flex-wrap gap-2">
               {colors.map((color) => (
                 <button
@@ -209,10 +208,10 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
                   type="button"
                   onClick={() => handleSelectColor(color)}
                   className={cn(
-                    'rounded-md border px-3.5 py-2 text-sm font-medium',
+                    'border px-3.5 py-2 text-sm',
                     selectedColor === color
-                      ? 'border-gray-800 bg-gray-800 text-white'
-                      : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                      ? 'border-black bg-black text-white'
+                      : 'border-neutral-300 bg-white text-neutral-700 hover:border-black'
                   )}
                 >
                   {color}
@@ -223,7 +222,7 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
 
           {selectedColor && (
             <div className="flex flex-col gap-2">
-              <span className="text-sm font-medium text-gray-700">사이즈</span>
+              <span className="text-xs tracking-wide text-neutral-500 uppercase">사이즈</span>
               <div className="flex flex-wrap gap-2">
                 {sizesForColor.map((option) => (
                   <button
@@ -232,12 +231,12 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
                     disabled={option.stock < 1}
                     onClick={() => setSelectedSize(option.size)}
                     className={cn(
-                      'rounded-md border px-3.5 py-2 text-sm font-medium',
+                      'border px-3.5 py-2 text-sm',
                       option.stock < 1
-                        ? 'cursor-not-allowed border-gray-200 bg-gray-100 text-gray-300 line-through'
+                        ? 'cursor-not-allowed border-neutral-200 text-neutral-300 line-through'
                         : selectedSize === option.size
-                          ? 'border-gray-800 bg-gray-800 text-white'
-                          : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                          ? 'border-black bg-black text-white'
+                          : 'border-neutral-300 bg-white text-neutral-700 hover:border-black'
                     )}
                   >
                     {option.size}
@@ -248,29 +247,27 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
           )}
 
           {selectedOption && (
-            <div className="flex items-center justify-between rounded-md border border-gray-200 bg-gray-50 px-3.75 py-3">
-              <span className="text-sm text-gray-700">
+            <div className="flex items-center justify-between border-y border-neutral-200 py-3">
+              <span className="text-sm text-neutral-700">
                 {selectedColor} / {selectedSize}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
                   aria-label="수량 감소"
                   onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-                  className="h-7 w-7 rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-100"
+                  className="flex size-7 items-center justify-center border border-neutral-300 text-neutral-700 hover:border-black"
                 >
                   −
                 </button>
-                <span className="w-6 text-center text-sm font-medium text-gray-800">
-                  {quantity}
-                </span>
+                <span className="w-6 text-center text-sm text-neutral-900">{quantity}</span>
                 <button
                   type="button"
                   aria-label="수량 증가"
                   onClick={() =>
                     setQuantity((prev) => Math.min(selectedOption.stock, prev + 1))
                   }
-                  className="h-7 w-7 rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-100"
+                  className="flex size-7 items-center justify-center border border-neutral-300 text-neutral-700 hover:border-black"
                 >
                   +
                 </button>
@@ -279,13 +276,13 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
           )}
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-gray-200 pt-5">
+        <div className="flex flex-col gap-3 border-t border-neutral-200 pt-5">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700">총 상품 금액</span>
-            <span className="text-lg font-bold text-gray-900">{formatPrice(totalPrice)}</span>
+            <span className="text-xs tracking-wide text-neutral-500 uppercase">총 상품 금액</span>
+            <span className="text-lg font-bold text-neutral-900">{formatPrice(totalPrice)}</span>
           </div>
           {feedback && (
-            <p className="text-sm text-primary">
+            <p className={cn('text-sm', isErrorFeedback(feedback) ? 'text-red-600' : 'text-neutral-700')}>
               {feedback}
               {feedback.includes('로그인이 필요합니다') ? (
                 <Link href="/login" className="ml-1.5 underline">
@@ -302,7 +299,7 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
           )}
           <div className="flex gap-2">
             <Button
-              variant="outline"
+              variant="shopOutline"
               size="large"
               className="flex-1"
               onClick={handleAddToCart}
@@ -310,7 +307,7 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
             >
               장바구니 담기
             </Button>
-            <Button variant="primary" size="large" className="flex-1" onClick={handleBuyNow}>
+            <Button variant="shopPrimary" size="large" className="flex-1" onClick={handleBuyNow}>
               바로 구매
             </Button>
           </div>
