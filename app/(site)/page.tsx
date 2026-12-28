@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { logoutAction } from './(site)/_actions/auth';
+import { logoutAction } from './_actions/auth';
 import { Button } from '@/components/common/Button';
 import { getSessionUser } from '@/lib/auth/session';
 
@@ -10,7 +10,7 @@ export default async function Home() {
   const user = await getSessionUser();
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+    <div className="flex flex-col items-center justify-center gap-4 px-4 py-24 text-center">
       {user ? (
         <>
           <p className="text-gray-700">{user.name}님, 환영합니다.</p>

@@ -36,9 +36,13 @@
   /* Admin Sidebar — 어드민 사이드바 전용 다크 배경(요청에 따라 #222 고정) */
   --color-sidebar: #222222;
 
-  /* Layout — docs/DESIGN_SYSTEM.md 4장 기준(콘텐츠 영역 max-width) */
+  /* Layout(Admin) — docs/DESIGN_SYSTEM.md 4장 기준(콘텐츠 영역 max-width) */
   --width-app-canvas: 1440px;
   --min-width-app-canvas: var(--width-app-canvas);
+
+  /* Layout(Shop) — docs/DESIGN_SYSTEM_SHOP.md 3장 기준. 어드민 토큰과 값은 같아도
+     별개 토큰으로 둬서(이름 분리) 두 디자인 시스템이 서로 영향받지 않게 한다. */
+  --width-shop-canvas: 1440px;
 
   /* Font Family — CLAUDE.md 지침: Noto Sans KR을 1순위로 사용 */
   --font-sans:
