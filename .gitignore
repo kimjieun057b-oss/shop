@@ -47,8 +47,6 @@ cloudflare-env.d.ts
 *.tsbuildinfo
 next-env.d.ts
 
-# thinkflow
+# thinkflow — project.json/cards.json/connections.json/docs는 여러 컴퓨터 간 기획 데이터
+# 동기화를 위해 git으로 추적한다(2026-12-29). 실행 로그는 제외.
 /.thinkflow
-cards.json
-project.json
-connections.json
