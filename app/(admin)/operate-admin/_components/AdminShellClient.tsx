@@ -18,7 +18,6 @@ import {
   findAdminNavItemByHref,
 } from './nav-config';
 
-// 관리자 계정 메뉴(토픽바 우측 "관리자 ⌄"). 로그아웃 외 항목은 아직 없다.
 function AdminProfileMenu({ onLogout }: { onLogout: () => void }) {
   return (
     <Menu.Root>
@@ -45,9 +44,6 @@ function AdminProfileMenu({ onLogout }: { onLogout: () => void }) {
   );
 }
 
-// 데모의 sidebar(고정 232px→205px→64px)·topbar(66px) 레이아웃 셸을 그대로 옮긴 래퍼.
-// 아직 실제 페이지가 없는 메뉴(href 없음)는 클릭해도 이동하지 않고 토스트만 띄운다
-// (데모의 activate()/notify() 스텁 동작과 동일).
 function AdminShellClient({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -68,7 +64,6 @@ function AdminShellClient({ children }: { children: ReactNode }) {
     await adminLogoutAction();
   };
 
-  // 로그인 화면은 사이드바·탑바 없이 단독 페이지로 보여준다.
   if (pathname === LOGIN_PATH) {
     return (
       <AdminToastProvider value={{ showToast }}>

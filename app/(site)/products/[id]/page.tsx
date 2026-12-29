@@ -2,11 +2,14 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { JsonLd } from '@/components/domain/seo/JsonLd';
+import { getSessionUser } from '@/lib/auth/session';
 import { getVisibleProductById } from '@/lib/db/products';
+import { getReviewableOrderItemsForProduct, getReviewsForProduct } from '@/lib/db/reviews';
 import { buildBreadcrumbJsonLd, buildProductJsonLd } from '@/lib/seo/schema';
 import { getSiteConfig } from '@/lib/seo/site';
 
 import { ProductDetailClient } from './_components/ProductDetailClient';
+import { ProductReviews } from './_components/ProductReviews';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,6 +62,12 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   const totalStock = product.options.reduce((sum, option) => sum + option.stock, 0);
   const siteConfig = await getSiteConfig();
 
+  const sessionUser = await getSessionUser();
+  const [reviews, reviewableOrderItems] = await Promise.all([
+    getReviewsForProduct(product.id),
+    sessionUser ? getReviewableOrderItemsForProduct(sessionUser.id, product.id) : Promise.resolve([]),
+  ]);
+
   const productJsonLd = buildProductJsonLd({
     id: product.id,
     name: product.name,
@@ -85,6 +94,12 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
       <JsonLd data={productJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
       <ProductDetailClient product={product} />
+      <ProductReviews
+        productId={product.id}
+        reviews={reviews}
+        reviewableOrderItems={reviewableOrderItems}
+        isLoggedIn={sessionUser != null}
+      />
     </main>
   );
 }

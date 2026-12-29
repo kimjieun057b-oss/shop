@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 
-import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 
 import {
@@ -91,10 +90,10 @@ function AddressesPageClient({ addresses: initialAddresses }: { addresses: Addre
 
   return (
     <div className="flex flex-col gap-4">
-      {errorMessage && <p className="text-sm text-system-alert">{errorMessage}</p>}
+      {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
 
       {addresses.length === 0 && !isAdding && (
-        <p className="py-8 text-center text-sm text-gray-500">등록된 배송지가 없습니다.</p>
+        <p className="py-8 text-center text-sm text-neutral-500">등록된 배송지가 없습니다.</p>
       )}
 
       <div className="flex flex-col gap-3">
@@ -108,23 +107,27 @@ function AddressesPageClient({ addresses: initialAddresses }: { addresses: Addre
               onSubmit={(input) => handleUpdate(address.id, input)}
             />
           ) : (
-            <div key={address.id} className="flex flex-col gap-2 rounded-lg border border-gray-200 p-4.5">
+            <div key={address.id} className="flex flex-col gap-2 border border-neutral-200 p-4.5">
               <div className="flex items-center gap-2">
-                <span className="font-medium text-gray-900">{address.label}</span>
-                {address.isDefault && <Badge variant="primary">기본배송지</Badge>}
+                <span className="font-medium text-neutral-900">{address.label}</span>
+                {address.isDefault && (
+                  <span className="text-xs font-semibold tracking-wide text-neutral-900 uppercase">
+                    기본배송지
+                  </span>
+                )}
               </div>
-              <p className="text-sm text-gray-700">
+              <p className="text-sm text-neutral-700">
                 {address.recipientName} · {address.recipientPhone}
               </p>
-              <p className="text-sm text-gray-500">{address.address}</p>
+              <p className="text-sm text-neutral-500">{address.address}</p>
 
-              <div className="mt-2 flex gap-2">
+              <div className="mt-2 flex gap-3">
                 {!address.isDefault && (
                   <button
                     type="button"
                     onClick={() => handleSetDefault(address)}
                     disabled={pendingId === address.id}
-                    className="text-sm text-primary hover:underline disabled:opacity-40"
+                    className="text-sm font-medium text-neutral-900 underline underline-offset-2 hover:text-black disabled:opacity-40"
                   >
                     기본 배송지로 설정
                   </button>
@@ -132,7 +135,7 @@ function AddressesPageClient({ addresses: initialAddresses }: { addresses: Addre
                 <button
                   type="button"
                   onClick={() => setEditingId(address.id)}
-                  className="text-sm text-gray-500 hover:text-gray-700"
+                  className="text-sm text-neutral-500 hover:text-black"
                 >
                   수정
                 </button>
@@ -140,7 +143,7 @@ function AddressesPageClient({ addresses: initialAddresses }: { addresses: Addre
                   type="button"
                   onClick={() => handleDelete(address)}
                   disabled={pendingId === address.id}
-                  className="text-sm text-gray-400 hover:text-gray-600 disabled:opacity-40"
+                  className="text-sm text-neutral-400 hover:text-black disabled:opacity-40"
                 >
                   삭제
                 </button>
@@ -157,7 +160,12 @@ function AddressesPageClient({ addresses: initialAddresses }: { addresses: Addre
           onSubmit={handleCreate}
         />
       ) : (
-        <Button variant="outline" size="small" onClick={() => setIsAdding(true)} className="self-start">
+        <Button
+          variant="shopOutline"
+          size="small"
+          onClick={() => setIsAdding(true)}
+          className="self-start"
+        >
           + 새 배송지 추가
         </Button>
       )}

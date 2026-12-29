@@ -22,15 +22,17 @@ export default async function NewInquiryPage() {
   const orders = await getOrdersForUser(user.id);
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
+    <div>
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">1:1 문의하기</h1>
-        <Link href="/mypage/inquiries" className="text-sm text-gray-500 underline">
+        <h1 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+          1:1 문의하기
+        </h1>
+        <Link href="/mypage/inquiries" className="text-sm text-neutral-500 underline hover:text-black">
           목록으로
         </Link>
       </div>
 
       <NewInquiryForm orders={orders.map((order) => ({ id: order.id, label: `${order.orderNo} · ${order.itemsSummary}` }))} />
-    </main>
+    </div>
   );
 }

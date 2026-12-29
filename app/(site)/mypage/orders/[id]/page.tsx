@@ -31,18 +31,20 @@ export default async function MyOrderDetailPage({ params }: MyOrderDetailPagePro
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
+    <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">주문 상세</h1>
-          <p className="mt-1 text-sm text-gray-500">주문번호 {order.orderNo}</p>
+          <h1 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+            주문 상세
+          </h1>
+          <p className="mt-1 text-sm text-neutral-500">주문번호 {order.orderNo}</p>
         </div>
-        <Link href="/mypage/orders" className="text-sm text-gray-500 underline">
+        <Link href="/mypage/orders" className="text-sm text-neutral-500 underline hover:text-black">
           목록으로
         </Link>
       </div>
 
       <OrderDetailView order={order} />
-    </main>
+    </div>
   );
 }

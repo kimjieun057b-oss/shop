@@ -24,9 +24,11 @@ export default async function ProfilePage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
-      <h1 className="mb-6 text-xl font-bold text-gray-900 sm:text-2xl">프로필 수정</h1>
+    <div>
+      <h1 className="mb-6 text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+        프로필 수정
+      </h1>
       <ProfileForms email={user.email} name={user.name} phone={user.phone} />
-    </main>
+    </div>
   );
 }

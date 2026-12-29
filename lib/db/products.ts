@@ -29,6 +29,8 @@ type ProductRow = {
   is_best: number;
   thumbnail_url: string;
   images_json: string;
+  rating_avg: number;
+  review_count: number;
   created_at: string;
   updated_at: string;
 };
@@ -69,6 +71,8 @@ export type ProductDetail = {
   isBest: boolean;
   thumbnailUrl: string;
   images: string[];
+  ratingAvg: number;
+  reviewCount: number;
   createdAt: string;
   options: ProductOptionItem[];
 };
@@ -191,6 +195,8 @@ async function getProductById(id: number): Promise<ProductDetail | null> {
     isBest: row.is_best === 1,
     thumbnailUrl: row.thumbnail_url,
     images: JSON.parse(row.images_json) as string[],
+    ratingAvg: row.rating_avg,
+    reviewCount: row.review_count,
     createdAt: row.created_at,
     options,
   };
@@ -252,6 +258,92 @@ async function getProductOptionSummary(productOptionId: number): Promise<Product
     unitPrice: (row.discount_price ?? row.price) + row.additional_price,
     stock: row.stock,
   };
+}
+
+// 쇼핑몰 고객 화면(홈/상품목록)용. 진열 상태 상품만 노출한다.
+async function getVisibleProducts(options: {
+  filter?: 'new' | 'best';
+  limit?: number;
+}): Promise<ProductListItem[]> {
+  const db = await getDb();
+  const filterClause =
+    options.filter === 'new' ? 'AND p.is_new = 1' : options.filter === 'best' ? 'AND p.is_best = 1' : '';
+
+  const { results } = await db
+    .prepare(
+      `SELECT p.*, c.name AS category_name, COALESCE(SUM(o.stock), 0) AS stock, COUNT(o.id) AS option_count
+       FROM products p
+       JOIN categories c ON c.id = p.category_id
+       LEFT JOIN product_options o ON o.product_id = p.id
+       WHERE p.status = '진열' ${filterClause}
+       GROUP BY p.id
+       ORDER BY p.created_at DESC, p.id DESC
+       LIMIT ?`
+    )
+    .bind(options.limit ?? -1)
+    .all<ProductListRow>();
+  return results.map(toProductListItem);
+}
+
+export type ProductSort = 'latest' | 'price_asc' | 'price_desc';
+
+// 쇼핑몰 상품목록 페이지용. 카테고리/검색어/정렬/페이지네이션을 모두 지원한다.
+async function getVisibleProductsPaged(options: {
+  categoryId?: number;
+  filter?: 'new' | 'best';
+  q?: string;
+  sort?: ProductSort;
+  page?: number;
+  pageSize?: number;
+}): Promise<{ items: ProductListItem[]; total: number }> {
+  const db = await getDb();
+  const page = options.page && options.page > 0 ? options.page : 1;
+  const pageSize = options.pageSize && options.pageSize > 0 ? options.pageSize : 20;
+
+  const conditions = [`p.status = '진열'`];
+  const params: (string | number)[] = [];
+
+  if (options.categoryId) {
+    conditions.push('p.category_id = ?');
+    params.push(options.categoryId);
+  }
+  if (options.filter === 'new') conditions.push('p.is_new = 1');
+  if (options.filter === 'best') conditions.push('p.is_best = 1');
+  if (options.q) {
+    conditions.push('(p.name LIKE ? OR p.brand LIKE ?)');
+    const keyword = `%${options.q}%`;
+    params.push(keyword, keyword);
+  }
+
+  const whereClause = conditions.join(' AND ');
+  const orderClause =
+    options.sort === 'price_asc'
+      ? 'ORDER BY COALESCE(p.discount_price, p.price) ASC'
+      : options.sort === 'price_desc'
+        ? 'ORDER BY COALESCE(p.discount_price, p.price) DESC'
+        : 'ORDER BY p.created_at DESC, p.id DESC';
+
+  const [{ results }, totalRow] = await Promise.all([
+    db
+      .prepare(
+        `SELECT p.*, c.name AS category_name, COALESCE(SUM(o.stock), 0) AS stock, COUNT(o.id) AS option_count
+         FROM products p
+         JOIN categories c ON c.id = p.category_id
+         LEFT JOIN product_options o ON o.product_id = p.id
+         WHERE ${whereClause}
+         GROUP BY p.id
+         ${orderClause}
+         LIMIT ? OFFSET ?`
+      )
+      .bind(...params, pageSize, (page - 1) * pageSize)
+      .all<ProductListRow>(),
+    db
+      .prepare(`SELECT COUNT(*) AS count FROM products p WHERE ${whereClause}`)
+      .bind(...params)
+      .first<{ count: number }>(),
+  ]);
+
+  return { items: results.map(toProductListItem), total: totalRow?.count ?? 0 };
 }
 
 async function getVisibleProductsForSitemap(): Promise<{ id: number; createdAt: string }[]> {
@@ -359,6 +451,8 @@ export {
   getProducts,
   getRecentProductsForDashboard,
   getVisibleProductById,
+  getVisibleProducts,
   getVisibleProductsForSitemap,
+  getVisibleProductsPaged,
   updateProduct,
 };

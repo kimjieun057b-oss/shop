@@ -26,6 +26,7 @@ type OrderItemDbRow = {
   option_label: string;
   quantity: number;
   price: number;
+  thumbnail_url: string | null;
 };
 
 export type OrderDetail = {
@@ -55,7 +56,14 @@ function formatOrderDate(createdAt: string): string {
 }
 
 function toOrderItem(row: OrderItemDbRow): OrderItem {
-  return { name: row.product_name, option: row.option_label, quantity: row.quantity, price: row.price };
+  return {
+    productId: row.product_id,
+    name: row.product_name,
+    option: row.option_label,
+    quantity: row.quantity,
+    price: row.price,
+    thumbnailUrl: row.thumbnail_url,
+  };
 }
 
 // "상품명" 또는 "상품명 외 N건" 형태의 목록용 요약 문구.
@@ -100,7 +108,12 @@ async function getOrdersForAdmin(): Promise<OrderRow[]> {
   if (orders.length === 0) return [];
 
   const { results: allItems } = await db
-    .prepare('SELECT * FROM order_items ORDER BY id ASC')
+    .prepare(
+      `SELECT oi.*, p.thumbnail_url AS thumbnail_url
+       FROM order_items oi
+       LEFT JOIN products p ON p.id = oi.product_id
+       ORDER BY oi.id ASC`
+    )
     .all<OrderItemDbRow>();
 
   const itemsByOrderId = new Map<number, OrderItemDbRow[]>();
@@ -229,8 +242,10 @@ async function getShippingOrders(): Promise<ShippingRow[]> {
 
   const { results: allItems } = await db
     .prepare(
-      `SELECT oi.* FROM order_items oi
+      `SELECT oi.*, p.thumbnail_url AS thumbnail_url
+       FROM order_items oi
        JOIN orders o ON o.id = oi.order_id
+       LEFT JOIN products p ON p.id = oi.product_id
        WHERE o.status IN ('배송준비', '배송중', '배송완료')
        ORDER BY oi.id ASC`
     )
@@ -274,7 +289,13 @@ async function getOrderById(userId: number, orderId: number): Promise<OrderDetai
   if (!order) return null;
 
   const { results: itemRows } = await db
-    .prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC')
+    .prepare(
+      `SELECT oi.*, p.thumbnail_url AS thumbnail_url
+       FROM order_items oi
+       LEFT JOIN products p ON p.id = oi.product_id
+       WHERE oi.order_id = ?
+       ORDER BY oi.id ASC`
+    )
     .bind(orderId)
     .all<OrderItemDbRow>();
 
@@ -297,6 +318,7 @@ export type UserOrderSummary = {
   orderNo: string;
   status: OrderStatus;
   itemsSummary: string;
+  thumbnailUrl: string | null;
   totalAmount: number;
   date: string;
 };
@@ -313,8 +335,10 @@ async function getOrdersForUser(userId: number): Promise<UserOrderSummary[]> {
 
   const { results: allItems } = await db
     .prepare(
-      `SELECT oi.* FROM order_items oi
+      `SELECT oi.*, p.thumbnail_url AS thumbnail_url
+       FROM order_items oi
        JOIN orders o ON o.id = oi.order_id
+       LEFT JOIN products p ON p.id = oi.product_id
        WHERE o.user_id = ?
        ORDER BY oi.id ASC`
     )
@@ -335,6 +359,7 @@ async function getOrdersForUser(userId: number): Promise<UserOrderSummary[]> {
       orderNo: formatOrderNo(order.id, order.created_at),
       status: order.status,
       itemsSummary: summarizeItemNames(items),
+      thumbnailUrl: items[0]?.thumbnailUrl ?? null,
       totalAmount: order.total_amount,
       date: formatOrderDate(order.created_at),
     };

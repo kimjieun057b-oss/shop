@@ -34,14 +34,16 @@ export default async function OrderCompletePage({ params }: OrderCompletePagePro
   return (
     <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-14">
       <div className="mb-8 flex flex-col items-center gap-2 text-center">
-        <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">주문이 완료되었습니다</h1>
-        <p className="text-sm text-gray-500">주문번호 {order.orderNo}</p>
+        <h1 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+          주문이 완료되었습니다
+        </h1>
+        <p className="text-sm text-neutral-500">주문번호 {order.orderNo}</p>
       </div>
 
       <OrderDetailView order={order} />
 
       <div className="mt-8 flex justify-center">
-        <Button nativeButton={false} render={<Link href="/" />} size="large">
+        <Button variant="shopPrimary" nativeButton={false} render={<Link href="/" />} size="large">
           쇼핑 계속하기
         </Button>
       </div>

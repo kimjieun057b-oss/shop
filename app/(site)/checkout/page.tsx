@@ -72,8 +72,10 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
   const [me, addresses] = await Promise.all([findUserById(user.id), getAddresses(user.id)]);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
-      <h1 className="mb-6 text-xl font-bold text-gray-900 sm:text-2xl">주문/결제</h1>
+    <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
+      <h1 className="mb-8 text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+        주문/결제
+      </h1>
       <CheckoutForm
         items={items}
         defaultName={me?.name ?? user.name}

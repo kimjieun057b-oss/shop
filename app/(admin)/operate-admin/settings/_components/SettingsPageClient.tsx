@@ -465,6 +465,8 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
                         <Image
                           src={seo.faviconUrl}
                           alt="현재 등록된 파비콘"
+                          width={32}
+                          height={32}
                           className="size-8 shrink-0 rounded object-cover"
                         />
                         <span className="min-w-0 flex-1 truncate text-sm text-gray-700">현재 등록된 파비콘</span>
@@ -500,6 +502,8 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
                         <Image
                           src={seo.ogImagePath}
                           alt="현재 등록된 대표 이미지"
+                          width={32}
+                          height={32}
                           className="size-8 shrink-0 rounded object-cover"
                         />
                         <span className="min-w-0 flex-1 truncate text-sm text-gray-700">현재 등록된 이미지</span>

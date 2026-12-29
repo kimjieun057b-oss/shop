@@ -6,7 +6,9 @@ export const SHIPPING_PATH = '/operate-admin/shipping';
 export const MEMBERS_PATH = '/operate-admin/members';
 export const PRODUCTS_PATH = '/operate-admin/products';
 export const CS_PATH = '/operate-admin/cs';
+export const REVIEWS_PATH = '/operate-admin/reviews';
 export const NOTICES_PATH = '/operate-admin/notices';
+export const FAQS_PATH = '/operate-admin/faqs';
 export const POPUPS_PATH = '/operate-admin/popups';
 export const EVENTS_PATH = '/operate-admin/events';
 export const SETTINGS_PATH = '/operate-admin/settings';
@@ -45,7 +47,9 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     label: '고객 및 콘텐츠',
     items: [
       { id: 'cs', label: 'CS관리', href: CS_PATH, icon: '▢' },
+      { id: 'reviews', label: '리뷰관리', href: REVIEWS_PATH, icon: '★' },
       { id: 'notices', label: '공지사항관리', href: NOTICES_PATH, icon: '▤' },
+      { id: 'faqs', label: 'FAQ관리', href: FAQS_PATH, icon: '？' },
     ],
   },
   {
