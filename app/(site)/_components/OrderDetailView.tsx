@@ -1,3 +1,6 @@
+import Image from 'next/image';
+import Link from 'next/link';
+
 import type { OrderDetail } from '@/lib/db/orders';
 
 function formatPrice(value: number) {
@@ -9,14 +12,29 @@ function OrderDetailView({ order }: { order: OrderDetail }) {
     <>
       <section className="flex flex-col divide-y divide-neutral-100 border border-neutral-200">
         {order.items.map((item, index) => (
-          <div key={index} className="flex items-center justify-between gap-3 p-4 text-sm">
-            <span className="min-w-0 flex-1">
-              <span className="text-neutral-900">{item.name}</span>
-              <span className="ml-1.5 text-neutral-400">
+          <div key={index} className="flex items-center gap-4 p-4">
+            {item.thumbnailUrl ? (
+              <Link href={`/products/${item.productId}`} className="shrink-0">
+                <Image
+                  src={item.thumbnailUrl}
+                  alt=""
+                  width={72}
+                  height={72}
+                  className="size-18 bg-neutral-100 object-cover"
+                />
+              </Link>
+            ) : (
+              <div className="size-18 shrink-0 bg-neutral-100" aria-hidden />
+            )}
+            <div className="min-w-0 flex-1 text-sm">
+              <Link href={`/products/${item.productId}`} className="text-neutral-900 hover:underline">
+                {item.name}
+              </Link>
+              <p className="mt-1 text-neutral-400">
                 {item.option} · {item.quantity}개
-              </span>
-            </span>
-            <span className="shrink-0 font-medium text-neutral-900">
+              </p>
+            </div>
+            <span className="shrink-0 text-sm font-medium text-neutral-900">
               {formatPrice(item.price * item.quantity)}
             </span>
           </div>

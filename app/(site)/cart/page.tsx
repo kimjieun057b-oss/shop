@@ -21,7 +21,7 @@ export default async function CartPage() {
   const items = await getCartItems(user.id);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
+    <main className="mx-auto max-w-300 px-4 py-10 sm:px-6 sm:py-12">
       <h1 className="mb-8 text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
         장바구니
       </h1>

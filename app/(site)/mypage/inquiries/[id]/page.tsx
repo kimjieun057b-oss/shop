@@ -29,8 +29,8 @@ export default async function MyInquiryDetailPage({ params }: MyInquiryDetailPag
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
-      <div className="mb-8 flex items-center justify-between">
+    <div>
+      <div className="mb-6 flex items-center justify-between">
         <h1 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
           1:1 문의 상세
         </h1>
@@ -72,6 +72,6 @@ export default async function MyInquiryDetailPage({ params }: MyInquiryDetailPag
           <p className="text-sm text-neutral-400">아직 답변이 등록되지 않았습니다.</p>
         )}
       </div>
-    </main>
+    </div>
   );
 }

@@ -38,6 +38,30 @@ function CartPageClient({ items: initialItems }: { items: CartItemDetail[] }) {
     });
   }
 
+  function toggleAll() {
+    setSelectedIds((prev) => (prev.size === items.length ? new Set() : new Set(items.map((i) => i.id))));
+  }
+
+  async function handleRemoveMany(targets: CartItemDetail[]) {
+    if (targets.length === 0) return;
+    const targetIds = new Set(targets.map((item) => item.id));
+    const prevItems = items;
+
+    setItems((prev) => prev.filter((item) => !targetIds.has(item.id)));
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of targetIds) next.delete(id);
+      return next;
+    });
+
+    const results = await Promise.all(targets.map((item) => removeCartItemAction(item.id)));
+    const failed = results.some((result) => result.error);
+    if (failed) {
+      setItems(prevItems);
+      setErrorMessage('일부 상품 삭제에 실패했습니다.');
+    }
+  }
+
   async function handleQuantityChange(item: CartItemDetail, nextQuantity: number) {
     if (nextQuantity < 1 || nextQuantity > item.stock) return;
 
@@ -66,12 +90,12 @@ function CartPageClient({ items: initialItems }: { items: CartItemDetail[] }) {
     }
   }
 
-  function handleCheckout() {
-    if (selectedItems.length === 0) {
+  function handleCheckout(targets: CartItemDetail[]) {
+    if (targets.length === 0) {
       setErrorMessage('주문할 상품을 선택해 주세요.');
       return;
     }
-    const ids = selectedItems.map((item) => item.id).join(',');
+    const ids = targets.map((item) => item.id).join(',');
     router.push(`/checkout?cartItemIds=${ids}`);
   }
 
@@ -89,6 +113,32 @@ function CartPageClient({ items: initialItems }: { items: CartItemDetail[] }) {
   return (
     <div className="flex flex-col gap-6">
       {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
+
+      <div className="flex items-center justify-between border-t border-black pt-4 pb-2">
+        <CheckBox
+          tone="shop"
+          size="medium"
+          checked={selectedIds.size === items.length}
+          onCheckedChange={toggleAll}
+          label={`전체선택 (${selectedIds.size}/${items.length})`}
+        />
+        <div className="flex gap-4 text-xs text-neutral-500">
+          <button
+            type="button"
+            onClick={() => handleRemoveMany(selectedItems)}
+            className="underline underline-offset-2 hover:text-black"
+          >
+            선택삭제
+          </button>
+          <button
+            type="button"
+            onClick={() => handleRemoveMany(items)}
+            className="underline underline-offset-2 hover:text-black"
+          >
+            전체삭제
+          </button>
+        </div>
+      </div>
 
       <div className="flex flex-col divide-y divide-neutral-100 border border-neutral-200">
         {items.map((item) => (
@@ -148,14 +198,41 @@ function CartPageClient({ items: initialItems }: { items: CartItemDetail[] }) {
         ))}
       </div>
 
-      <div className="flex items-center justify-between border-y border-neutral-200 py-4">
-        <span className="text-sm text-neutral-700">선택 상품 {selectedItems.length}개 합계</span>
-        <span className="text-lg font-bold text-neutral-900">{formatPrice(totalPrice)}</span>
+      <div className="flex flex-col items-center justify-center gap-6 bg-neutral-900 px-6 py-8 text-center text-white sm:flex-row sm:gap-8">
+        <div>
+          <p className="mb-2 text-xs text-white/70">상품금액</p>
+          <p className="text-lg font-bold sm:text-xl">{formatPrice(totalPrice)}</p>
+        </div>
+        <span className="text-white/30">+</span>
+        <div>
+          <p className="mb-2 text-xs text-white/70">배송비</p>
+          <p className="text-lg font-bold sm:text-xl">{formatPrice(0)}</p>
+        </div>
+        <span className="text-white/30">=</span>
+        <div>
+          <p className="mb-2 text-xs text-white/70">총 결제금액</p>
+          <p className="text-lg font-bold sm:text-xl">{formatPrice(totalPrice)}</p>
+        </div>
       </div>
 
-      <Button variant="shopPrimary" size="large" onClick={handleCheckout}>
-        선택 상품 주문하기
-      </Button>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button
+          variant="shopOutline"
+          size="large"
+          className="flex-1"
+          onClick={() => handleCheckout(selectedItems)}
+        >
+          선택 상품 주문하기
+        </Button>
+        <Button
+          variant="shopPrimary"
+          size="large"
+          className="flex-1"
+          onClick={() => handleCheckout(items)}
+        >
+          전체 상품 주문하기
+        </Button>
+      </div>
     </div>
   );
 }

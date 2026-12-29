@@ -29,7 +29,7 @@ export default async function NoticeDetailPage({ params }: NoticeDetailPageProps
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-300 px-4 py-10 sm:px-6 sm:py-12">
       <div className="border-b border-neutral-200 pb-6">
         {notice.isPinned && (
           <span className="mb-2 block text-xs font-semibold tracking-wide text-neutral-900 uppercase">

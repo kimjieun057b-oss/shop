@@ -26,8 +26,8 @@ export default async function MyReviewsPage() {
   const reviews = await getReviewsForUser(user.id);
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
-      <h1 className="mb-8 text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+    <div>
+      <h1 className="mb-6 text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
         내가 쓴 리뷰
       </h1>
 
@@ -83,6 +83,6 @@ export default async function MyReviewsPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
@@ -24,8 +25,8 @@ export default async function MyOrdersPage() {
   const orders = await getOrdersForUser(user.id);
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
-      <h1 className="mb-8 text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+    <div>
+      <h1 className="mb-6 text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
         주문내역
       </h1>
 
@@ -40,14 +41,14 @@ export default async function MyOrdersPage() {
           </Link>
         </div>
       ) : (
-        <ul className="border-t border-neutral-200">
+        <ul className="flex flex-col gap-4">
           {orders.map((order) => (
-            <li key={order.id} className="border-b border-neutral-200">
+            <li key={order.id} className="border border-neutral-200">
               <Link
                 href={`/mypage/orders/${order.id}`}
-                className="flex flex-col gap-2 py-4 hover:text-neutral-500"
+                className="flex flex-col gap-4 p-4 hover:border-neutral-400 sm:p-5"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
                   <span className="text-xs text-neutral-400">
                     {order.date} · {order.orderNo}
                   </span>
@@ -55,10 +56,26 @@ export default async function MyOrdersPage() {
                     {order.status}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-neutral-900">{order.itemsSummary}</span>
-                  <span className="text-sm font-semibold text-neutral-900">
-                    {formatPrice(order.totalAmount)}
+                <div className="flex items-center gap-4">
+                  {order.thumbnailUrl ? (
+                    <Image
+                      src={order.thumbnailUrl}
+                      alt=""
+                      width={80}
+                      height={80}
+                      className="size-20 shrink-0 bg-neutral-100 object-cover"
+                    />
+                  ) : (
+                    <div className="size-20 shrink-0 bg-neutral-100" aria-hidden />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm text-neutral-900">{order.itemsSummary}</p>
+                    <p className="mt-1.5 text-sm font-semibold text-neutral-900">
+                      {formatPrice(order.totalAmount)}
+                    </p>
+                  </div>
+                  <span aria-hidden className="shrink-0 text-neutral-300">
+                    →
                   </span>
                 </div>
               </Link>
@@ -66,6 +83,6 @@ export default async function MyOrdersPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

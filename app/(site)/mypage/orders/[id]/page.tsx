@@ -31,8 +31,8 @@ export default async function MyOrderDetailPage({ params }: MyOrderDetailPagePro
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
-      <div className="mb-8 flex items-center justify-between">
+    <div>
+      <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
             주문 상세
@@ -45,6 +45,6 @@ export default async function MyOrderDetailPage({ params }: MyOrderDetailPagePro
       </div>
 
       <OrderDetailView order={order} />
-    </main>
+    </div>
   );
 }

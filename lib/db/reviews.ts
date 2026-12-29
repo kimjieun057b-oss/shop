@@ -237,6 +237,157 @@ async function getReviewsForAdmin(): Promise<AdminReviewListItem[]> {
   }));
 }
 
+export type BoardReviewItem = {
+  id: number;
+  productId: number;
+  productName: string;
+  productThumbnailUrl: string;
+  rating: number;
+  excerpt: string;
+  authorName: string;
+  createdAt: string;
+  photoUrl: string | null;
+};
+
+export type ReviewBoardSort = 'latest' | 'rating_desc' | 'rating_asc';
+
+// 사이트 전체 리뷰 게시판(/reviews) 목록용. '노출' 상태인 리뷰만, 상품/작성자 정보와 함께 보여준다.
+async function getReviewsForBoard(options: {
+  q?: string;
+  sort?: ReviewBoardSort;
+  page?: number;
+  pageSize?: number;
+}): Promise<{ items: BoardReviewItem[]; total: number }> {
+  const db = await getDb();
+  const page = options.page && options.page > 0 ? options.page : 1;
+  const pageSize = options.pageSize && options.pageSize > 0 ? options.pageSize : 10;
+
+  const conditions = [`r.status = '노출'`];
+  const params: (string | number)[] = [];
+  if (options.q) {
+    conditions.push('(p.name LIKE ? OR r.content LIKE ?)');
+    const keyword = `%${options.q}%`;
+    params.push(keyword, keyword);
+  }
+  const whereClause = conditions.join(' AND ');
+  const orderClause =
+    options.sort === 'rating_desc'
+      ? 'r.rating DESC, r.id DESC'
+      : options.sort === 'rating_asc'
+        ? 'r.rating ASC, r.id DESC'
+        : 'r.id DESC';
+
+  const totalRow = await db
+    .prepare(
+      `SELECT COUNT(*) AS count FROM reviews r JOIN products p ON p.id = r.product_id WHERE ${whereClause}`
+    )
+    .bind(...params)
+    .first<{ count: number }>();
+  const total = totalRow?.count ?? 0;
+
+  const { results } = await db
+    .prepare(
+      `SELECT r.*, p.name AS product_name, p.thumbnail_url AS product_thumbnail_url, u.name AS user_name
+       FROM reviews r
+       JOIN products p ON p.id = r.product_id
+       JOIN users u ON u.id = r.user_id
+       WHERE ${whereClause}
+       ORDER BY ${orderClause}
+       LIMIT ? OFFSET ?`
+    )
+    .bind(...params, pageSize, (page - 1) * pageSize)
+    .all<ReviewDbRow & { product_name: string; product_thumbnail_url: string; user_name: string }>();
+
+  return {
+    total,
+    items: results.map((row) => ({
+      id: row.id,
+      productId: row.product_id,
+      productName: row.product_name,
+      productThumbnailUrl: row.product_thumbnail_url,
+      rating: row.rating,
+      excerpt: row.content,
+      authorName: maskName(row.user_name),
+      createdAt: formatDate(row.created_at),
+      photoUrl: parseImages(row.images_json)[0] ?? null,
+    })),
+  };
+}
+
+export type BoardReviewDetail = {
+  id: number;
+  productId: number;
+  productName: string;
+  productThumbnailUrl: string;
+  productPrice: number;
+  rating: number;
+  content: string;
+  images: string[];
+  authorName: string;
+  createdAt: string;
+  adminReply: string | null;
+  repliedAt: string | null;
+  prevId: number | null;
+  prevExcerpt: string | null;
+  nextId: number | null;
+  nextExcerpt: string | null;
+};
+
+// 리뷰 게시판 상세(/reviews/[id])용. '노출' 상태가 아니면(숨김/본인 것이 아니어도) null을 반환한다.
+async function getReviewForBoard(id: number): Promise<BoardReviewDetail | null> {
+  const db = await getDb();
+  const row = await db
+    .prepare(
+      `SELECT r.*, p.name AS product_name, p.thumbnail_url AS product_thumbnail_url,
+              p.price AS product_price, p.discount_price AS product_discount_price, u.name AS user_name
+       FROM reviews r
+       JOIN products p ON p.id = r.product_id
+       JOIN users u ON u.id = r.user_id
+       WHERE r.id = ? AND r.status = '노출'`
+    )
+    .bind(id)
+    .first<
+      ReviewDbRow & {
+        product_name: string;
+        product_thumbnail_url: string;
+        product_price: number;
+        product_discount_price: number | null;
+        user_name: string;
+      }
+    >();
+  if (!row) return null;
+
+  const [prev, next] = await Promise.all([
+    db
+      .prepare(`SELECT id, content FROM reviews WHERE status = '노출' AND id < ? ORDER BY id DESC LIMIT 1`)
+      .bind(id)
+      .first<{ id: number; content: string }>(),
+    db
+      .prepare(`SELECT id, content FROM reviews WHERE status = '노출' AND id > ? ORDER BY id ASC LIMIT 1`)
+      .bind(id)
+      .first<{ id: number; content: string }>(),
+  ]);
+
+  return {
+    id: row.id,
+    productId: row.product_id,
+    productName: row.product_name,
+    productThumbnailUrl: row.product_thumbnail_url,
+    productPrice: row.product_discount_price ?? row.product_price,
+    rating: row.rating,
+    content: row.content,
+    images: parseImages(row.images_json),
+    authorName: maskName(row.user_name),
+    createdAt: formatDate(row.created_at),
+    adminReply: row.admin_reply,
+    repliedAt: row.replied_at ? formatDate(row.replied_at) : null,
+    prevId: prev?.id ?? null,
+    prevExcerpt: prev?.content ?? null,
+    nextId: next?.id ?? null,
+    nextExcerpt: next?.content ?? null,
+  };
+}
+
 type CreateReviewInput = {
   userId: number;
   orderItemId: number;
@@ -333,7 +484,9 @@ export {
   createReview,
   getReviewableOrderItems,
   getReviewableOrderItemsForProduct,
+  getReviewForBoard,
   getReviewsForAdmin,
+  getReviewsForBoard,
   getReviewsForProduct,
   getReviewsForUser,
   replyToReview,

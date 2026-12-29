@@ -21,11 +21,11 @@ export default async function AddressesPage() {
   const addresses = await getAddresses(sessionUser.id);
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
-      <h1 className="mb-8 text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+    <div>
+      <h1 className="mb-6 text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
         배송지 관리
       </h1>
       <AddressesPageClient addresses={addresses} />
-    </main>
+    </div>
   );
 }
