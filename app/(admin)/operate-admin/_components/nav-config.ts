@@ -11,6 +11,7 @@ export const NOTICES_PATH = '/operate-admin/notices';
 export const FAQS_PATH = '/operate-admin/faqs';
 export const POPUPS_PATH = '/operate-admin/popups';
 export const EVENTS_PATH = '/operate-admin/events';
+export const COUPONS_PATH = '/operate-admin/coupons';
 export const SETTINGS_PATH = '/operate-admin/settings';
 export const LOGIN_PATH = '/operate-admin/login';
 
@@ -57,6 +58,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     items: [
       { id: 'popups', label: '팝업관리', href: POPUPS_PATH, icon: '❐' },
       { id: 'events', label: '이벤트관리', href: EVENTS_PATH, icon: '✦' },
+      { id: 'coupons', label: '쿠폰관리', href: COUPONS_PATH, icon: '％' },
     ],
   },
 ];

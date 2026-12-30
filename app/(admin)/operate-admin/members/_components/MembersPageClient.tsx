@@ -12,6 +12,7 @@ import {
   DialogFooter,
   DialogHeader,
 } from '@/components/common/Dialog';
+import { Input } from '@/components/common/Input';
 import {
   AdminEmptyState,
   AdminFilterTab,
@@ -36,8 +37,19 @@ import {
   type StatusBadgeTone,
 } from '@/components/domain/admin';
 
+import type { CouponListItem } from '@/app/(admin)/operate-admin/coupons/_components/types';
+import type { CouponDisplayItem } from '@/lib/db/coupons';
+import type { MileageHistoryItem } from '@/lib/db/mileage';
+import { cn } from '@/lib/utils';
+
 import { useAdminToastContext } from '../../_components/admin-toast-context';
-import { updateMemberStatusAction } from '../actions';
+import {
+  adjustMemberMileageAction,
+  getMemberCouponsAction,
+  getMemberMileageAction,
+  issueCouponToMemberAction,
+  updateMemberStatusAction,
+} from '../actions';
 import type { MemberListItem, MemberStatus } from './types';
 
 const PAGE_SIZE = 10;
@@ -60,9 +72,10 @@ function formatPrice(value: number) {
 
 type MembersPageClientProps = {
   members: MemberListItem[];
+  couponOptions: CouponListItem[];
 };
 
-function MembersPageClient({ members: initialMembers }: MembersPageClientProps) {
+function MembersPageClient({ members: initialMembers, couponOptions }: MembersPageClientProps) {
   const router = useRouter();
   const { showToast } = useAdminToastContext();
 
@@ -74,6 +87,18 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
 
   const [detailMemberId, setDetailMemberId] = useState<number | null>(null);
   const [pendingStatus, setPendingStatus] = useState<MemberStatus>('정상');
+  const [memberCoupons, setMemberCoupons] = useState<CouponDisplayItem[]>([]);
+  const [isLoadingCoupons, setIsLoadingCoupons] = useState(false);
+  const [issueCouponId, setIssueCouponId] = useState('');
+  const [isIssuingCoupon, setIsIssuingCoupon] = useState(false);
+
+  const [memberMileageBalance, setMemberMileageBalance] = useState(0);
+  const [memberMileageHistory, setMemberMileageHistory] = useState<MileageHistoryItem[]>([]);
+  const [isLoadingMileage, setIsLoadingMileage] = useState(false);
+  const [mileageAmount, setMileageAmount] = useState('');
+  const [mileageDirection, setMileageDirection] = useState<'지급' | '차감'>('지급');
+  const [mileageReason, setMileageReason] = useState('');
+  const [isAdjustingMileage, setIsAdjustingMileage] = useState(false);
 
   const summary = useMemo(() => {
     const normal = members.filter((member) => member.status === '정상').length;
@@ -126,10 +151,91 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
   function openDetail(member: MemberListItem) {
     setDetailMemberId(member.id);
     setPendingStatus(member.status);
+    setIssueCouponId('');
+    setMileageAmount('');
+    setMileageReason('');
+    setMileageDirection('지급');
+    loadMemberCoupons(member.id);
+    loadMemberMileage(member.id);
   }
 
   function closeDetail() {
     setDetailMemberId(null);
+  }
+
+  async function loadMemberCoupons(memberId: number) {
+    setMemberCoupons([]);
+    setIsLoadingCoupons(true);
+    try {
+      setMemberCoupons(await getMemberCouponsAction(memberId));
+    } catch {
+      showToast('보유 쿠폰을 불러오지 못했습니다.');
+    } finally {
+      setIsLoadingCoupons(false);
+    }
+  }
+
+  async function loadMemberMileage(memberId: number) {
+    setMemberMileageHistory([]);
+    setIsLoadingMileage(true);
+    try {
+      const { balance, history } = await getMemberMileageAction(memberId);
+      setMemberMileageBalance(balance);
+      setMemberMileageHistory(history);
+    } catch {
+      showToast('적립금 내역을 불러오지 못했습니다.');
+    } finally {
+      setIsLoadingMileage(false);
+    }
+  }
+
+  async function handleAdjustMileage() {
+    if (!detailMember) return;
+    const amount = Number(mileageAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      showToast('지급/차감 금액을 1 이상의 숫자로 입력해 주세요.');
+      return;
+    }
+
+    setIsAdjustingMileage(true);
+    try {
+      const result = await adjustMemberMileageAction(
+        detailMember.id,
+        amount,
+        mileageDirection === '차감',
+        mileageReason
+      );
+      if (result.error) {
+        showToast(result.error);
+        return;
+      }
+      showToast(`'${detailMember.name}' 회원의 적립금을 ${amount.toLocaleString('ko-KR')}원 ${mileageDirection}했습니다.`);
+      setMileageAmount('');
+      setMileageReason('');
+      await loadMemberMileage(detailMember.id);
+    } catch {
+      showToast('처리 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    } finally {
+      setIsAdjustingMileage(false);
+    }
+  }
+
+  async function handleIssueCoupon() {
+    if (!detailMember || !issueCouponId) return;
+    const coupon = couponOptions.find((item) => String(item.id) === issueCouponId);
+    if (!coupon) return;
+
+    setIsIssuingCoupon(true);
+    try {
+      await issueCouponToMemberAction(detailMember.id, coupon.id);
+      showToast(`'${detailMember.name}' 회원에게 '${coupon.name}' 쿠폰을 발급했습니다.`);
+      setIssueCouponId('');
+      await loadMemberCoupons(detailMember.id);
+    } catch {
+      showToast('쿠폰 발급 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    } finally {
+      setIsIssuingCoupon(false);
+    }
   }
 
   async function handleStatusSave() {
@@ -362,6 +468,117 @@ function MembersPageClient({ members: initialMembers }: MembersPageClientProps) 
                     <option value="정지">정지</option>
                     <option value="탈퇴">탈퇴</option>
                   </AdminSelect>
+                </div>
+
+                <div className="mt-5">
+                  <span className="text-sm font-medium text-gray-700">보유 쿠폰</span>
+                  {isLoadingCoupons ? (
+                    <p className="mt-2 text-sm text-gray-400">불러오는 중...</p>
+                  ) : memberCoupons.length === 0 ? (
+                    <p className="mt-2 text-sm text-gray-400">발급된 쿠폰이 없습니다.</p>
+                  ) : (
+                    <ul className="mt-2 flex flex-col divide-y divide-gray-100 rounded-md border border-gray-200">
+                      {memberCoupons.map((coupon) => (
+                        <li key={coupon.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                          <span className="min-w-0 truncate text-gray-800">{coupon.title}</span>
+                          <StatusBadge tone={coupon.status === 'available' ? 'success' : 'neutral'}>
+                            {coupon.status === 'available' ? '사용가능' : coupon.note.startsWith('기간만료') ? '기간만료' : '사용완료'}
+                          </StatusBadge>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="mt-3 flex items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-3.75 py-3">
+                  <span className="shrink-0 text-sm font-medium text-gray-700">쿠폰 발급</span>
+                  <AdminSelect
+                    aria-label="발급할 쿠폰 선택"
+                    className="flex-1"
+                    value={issueCouponId}
+                    onChange={(event) => setIssueCouponId(event.target.value)}
+                  >
+                    <option value="">쿠폰 선택</option>
+                    {couponOptions.map((coupon) => (
+                      <option key={coupon.id} value={coupon.id}>
+                        {coupon.name}
+                      </option>
+                    ))}
+                  </AdminSelect>
+                  <Button
+                    size="small"
+                    variant="outline"
+                    disabled={!issueCouponId || isIssuingCoupon}
+                    onClick={handleIssueCoupon}
+                  >
+                    발급
+                  </Button>
+                </div>
+
+                <div className="mt-5">
+                  <span className="text-sm font-medium text-gray-700">
+                    적립금 · {formatPrice(memberMileageBalance)}
+                  </span>
+                  {isLoadingMileage ? (
+                    <p className="mt-2 text-sm text-gray-400">불러오는 중...</p>
+                  ) : memberMileageHistory.length === 0 ? (
+                    <p className="mt-2 text-sm text-gray-400">적립금 내역이 없습니다.</p>
+                  ) : (
+                    <ul className="mt-2 flex max-h-40 flex-col divide-y divide-gray-100 overflow-y-auto rounded-md border border-gray-200">
+                      {memberMileageHistory.map((entry) => (
+                        <li key={entry.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                          <span className="min-w-0 truncate text-gray-800">
+                            {entry.date} · {entry.label}
+                          </span>
+                          <span
+                            className={cn(
+                              'shrink-0 font-medium',
+                              entry.amount > 0 ? 'text-blue-600' : 'text-red-600'
+                            )}
+                          >
+                            {entry.amount > 0 ? '+' : ''}
+                            {entry.amount.toLocaleString('ko-KR')}원
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="mt-3 flex flex-col gap-2 rounded-md border border-gray-200 bg-gray-50 px-3.75 py-3">
+                  <span className="text-sm font-medium text-gray-700">적립금 지급/차감</span>
+                  <div className="flex items-center gap-2">
+                    <AdminSelect
+                      aria-label="지급/차감 선택"
+                      value={mileageDirection}
+                      onChange={(event) => setMileageDirection(event.target.value as '지급' | '차감')}
+                    >
+                      <option value="지급">지급</option>
+                      <option value="차감">차감</option>
+                    </AdminSelect>
+                    <Input
+                      size="small"
+                      type="number"
+                      min={1}
+                      placeholder="금액"
+                      value={mileageAmount}
+                      onChange={(event) => setMileageAmount(event.target.value)}
+                    />
+                    <Button
+                      size="small"
+                      variant="outline"
+                      disabled={!mileageAmount || isAdjustingMileage}
+                      onClick={handleAdjustMileage}
+                    >
+                      처리
+                    </Button>
+                  </div>
+                  <Input
+                    size="small"
+                    placeholder="사유 (예: 이벤트 보상 지급)"
+                    value={mileageReason}
+                    onChange={(event) => setMileageReason(event.target.value)}
+                  />
                 </div>
               </DialogBody>
               <DialogFooter>

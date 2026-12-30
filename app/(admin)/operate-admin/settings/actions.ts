@@ -9,6 +9,7 @@ import {
   setAdminUserStatus,
 } from '@/lib/db/admin-users';
 import {
+  updateMileagePolicy,
   updateSeoSettings,
   updateShippingPolicy,
   updateStoreInfo,
@@ -53,6 +54,16 @@ async function updateShippingPolicyAction(input: ShippingPolicyInput): Promise<A
     region: input.region,
     returnPolicy: input.returnPolicy,
   });
+  revalidatePath(SETTINGS_PATH);
+  return {};
+}
+
+async function updateMileagePolicyAction(earnRate: string): Promise<ActionResult> {
+  const rate = Number(earnRate);
+  if (!Number.isFinite(rate) || rate < 0) {
+    return { error: '적립률은 0 이상의 숫자로 입력해 주세요.' };
+  }
+  await updateMileagePolicy(rate);
   revalidatePath(SETTINGS_PATH);
   return {};
 }
@@ -134,6 +145,7 @@ export {
   createOperatorAction,
   deleteOperatorAction,
   setOperatorStatusAction,
+  updateMileagePolicyAction,
   updateSeoSettingsAction,
   updateShippingPolicyAction,
   updateStoreInfoAction,

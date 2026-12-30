@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { getActiveCouponPolicies } from '@/lib/db/coupons';
 import { getMembersForAdmin } from '@/lib/db/members';
 
 import { MembersPageClient } from './_components/MembersPageClient';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function MembersPage() {
-  const members = await getMembersForAdmin();
+  const [members, couponOptions] = await Promise.all([getMembersForAdmin(), getActiveCouponPolicies()]);
 
-  return <MembersPageClient members={members} />;
+  return <MembersPageClient members={members} couponOptions={couponOptions} />;
 }

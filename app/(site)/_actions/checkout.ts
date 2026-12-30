@@ -21,6 +21,8 @@ type PendingOrderDraft = {
   // 체크아웃 완료 후 장바구니에서 지울 항목. "바로 구매"로 들어온 경우 빈 배열이다.
   cartItemIds: number[];
   totalAmount: number;
+  userCouponId?: number;
+  mileageToUse?: number;
 };
 
 type CreatePendingOrderInput = {
@@ -30,6 +32,8 @@ type CreatePendingOrderInput = {
   recipientPhone: string;
   recipientAddress: string;
   paymentMethod: string;
+  userCouponId?: number;
+  mileageToUse?: number;
 };
 
 type CreatePendingOrderResult = {
@@ -56,7 +60,12 @@ async function createPendingOrderAction(input: CreatePendingOrderInput): Promise
   let totalAmount: number;
   let lineItems: { productName: string }[];
   try {
-    ({ totalAmount, lineItems } = await priceCheckoutItems(input.items));
+    ({ totalAmount, lineItems } = await priceCheckoutItems(
+      input.items,
+      user.id,
+      input.userCouponId,
+      input.mileageToUse
+    ));
   } catch (error) {
     return { error: error instanceof Error ? error.message : '주문 처리 중 오류가 발생했습니다.' };
   }
@@ -71,6 +80,8 @@ async function createPendingOrderAction(input: CreatePendingOrderInput): Promise
     items: input.items,
     cartItemIds: input.cartItemIds,
     totalAmount,
+    userCouponId: input.userCouponId,
+    mileageToUse: input.mileageToUse,
   };
 
   const kv = await getKv();
@@ -138,6 +149,8 @@ async function confirmPaymentAction(input: ConfirmPaymentInput): Promise<Confirm
       recipientAddress: draft.recipientAddress,
       paymentMethod: draft.paymentMethod,
       items: draft.items,
+      userCouponId: draft.userCouponId,
+      mileageToUse: draft.mileageToUse,
     });
   } catch (error) {
     return { error: error instanceof Error ? error.message : '주문 생성 중 오류가 발생했습니다.' };

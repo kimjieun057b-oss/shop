@@ -46,15 +46,16 @@ import {
   createOperatorAction,
   deleteOperatorAction,
   setOperatorStatusAction,
+  updateMileagePolicyAction,
   updateSeoSettingsAction,
   updateShippingPolicyAction,
   updateStoreInfoAction,
 } from '../actions';
 import Image from 'next/image';
 
-type SettingsTab = '기본정보' | '배송정책' | 'SEO' | '운영자관리';
+type SettingsTab = '기본정보' | '배송정책' | '적립금정책' | 'SEO' | '운영자관리';
 
-const SETTINGS_TABS: SettingsTab[] = ['기본정보', '배송정책', 'SEO', '운영자관리'];
+const SETTINGS_TABS: SettingsTab[] = ['기본정보', '배송정책', '적립금정책', 'SEO', '운영자관리'];
 
 type StoreInfoForm = {
   storeName: string;
@@ -147,11 +148,13 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
     llmsMode: settings.seoLlmsMode,
     llmsCustomText: settings.seoLlmsCustomText,
   });
+  const [mileageEarnRate, setMileageEarnRate] = useState(String(settings.mileageEarnRate));
   const [ogImageFile, setOgImageFile] = useState<File | null>(null);
   const [faviconFile, setFaviconFile] = useState<File | null>(null);
 
   const [isSavingStoreInfo, setSavingStoreInfo] = useState(false);
   const [isSavingShipping, setSavingShipping] = useState(false);
+  const [isSavingMileage, setSavingMileage] = useState(false);
   const [isSavingSeo, setSavingSeo] = useState(false);
 
   const [isCreateOpen, setCreateOpen] = useState(false);
@@ -173,6 +176,13 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
     const result = await updateShippingPolicyAction(shippingPolicy);
     setSavingShipping(false);
     showToast(result.error ?? '배송 정책이 저장되었습니다.');
+  }
+
+  async function handleMileagePolicySave() {
+    setSavingMileage(true);
+    const result = await updateMileagePolicyAction(mileageEarnRate);
+    setSavingMileage(false);
+    showToast(result.error ?? '적립금 정책이 저장되었습니다.');
   }
 
   async function handleSeoSave() {
@@ -234,7 +244,7 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
     <>
       <AdminPageHeader
         title="환경설정"
-        description="쇼핑몰 기본정보와 배송 정책, 운영자 계정을 관리합니다."
+        description="쇼핑몰 기본정보와 배송·적립금 정책, 운영자 계정을 관리합니다."
       />
 
       <AdminFilterTabs aria-label="환경설정 메뉴">
@@ -385,6 +395,31 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
 
             <AdminFormActions>
               <Button onClick={handleShippingPolicySave} disabled={isSavingShipping}>
+                저장
+              </Button>
+            </AdminFormActions>
+          </AdminFormSection>
+        )}
+
+        {tab === '적립금정책' && (
+          <AdminFormSection
+            title="적립금 정책"
+            description="주문 결제 완료 시 실 결제금액(쿠폰 할인·적립금 사용을 제외한 금액) 기준으로 몇 %를 적립할지 설정합니다."
+          >
+            <div className="flex flex-col gap-4.5">
+              <AdminFormField label="적립률(%)" required hint="0으로 두면 주문 적립이 지급되지 않습니다.">
+                <Input
+                  size="small"
+                  type="number"
+                  min={0}
+                  value={mileageEarnRate}
+                  onChange={(event) => setMileageEarnRate(event.target.value)}
+                />
+              </AdminFormField>
+            </div>
+
+            <AdminFormActions>
+              <Button onClick={handleMileagePolicySave} disabled={isSavingMileage}>
                 저장
               </Button>
             </AdminFormActions>

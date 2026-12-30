@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { getSessionUser } from '@/lib/auth/session';
+import { getUserCouponsForDisplay } from '@/lib/db/coupons';
+import { getMileageBalance } from '@/lib/db/mileage';
 import { getOrdersForUser } from '@/lib/db/orders';
 import { findUserById } from '@/lib/db/users';
-
-import { MOCK_COUPONS, MOCK_MILEAGE_BALANCE } from './_lib/mockData';
 
 export const metadata: Metadata = {
   title: '마이페이지',
@@ -26,7 +26,12 @@ export default async function MyPage() {
     redirect('/login');
   }
 
-  const [user, orders] = await Promise.all([findUserById(sessionUser.id), getOrdersForUser(sessionUser.id)]);
+  const [user, orders, coupons, mileageBalance] = await Promise.all([
+    findUserById(sessionUser.id),
+    getOrdersForUser(sessionUser.id),
+    getUserCouponsForDisplay(sessionUser.id),
+    getMileageBalance(sessionUser.id),
+  ]);
 
   const stepCounts = ORDER_STEPS.map((status) => ({
     status,
@@ -35,7 +40,7 @@ export default async function MyPage() {
   const cancelRefundCount = orders.filter(
     (order) => order.status === '취소요청' || order.status === '환불완료'
   ).length;
-  const availableCouponCount = MOCK_COUPONS.filter((coupon) => coupon.status === 'available').length;
+  const availableCouponCount = coupons.filter((coupon) => coupon.status === 'available').length;
 
   const recentOrders = orders.slice(0, 3);
 
@@ -56,7 +61,7 @@ export default async function MyPage() {
           <Link href="/mypage/mileage" className="px-1 transition-opacity hover:opacity-70 sm:px-5">
             <p className="mb-2 text-xs text-white/70">적립금</p>
             <p className="text-lg font-bold sm:text-xl">
-              {MOCK_MILEAGE_BALANCE.toLocaleString('ko-KR')}
+              {mileageBalance.toLocaleString('ko-KR')}
               <span className="ml-0.5 text-sm font-medium text-white/80">원</span>
             </p>
           </Link>

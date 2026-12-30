@@ -8,9 +8,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import type { Address } from '@/lib/db/addresses';
+import { calcCouponDiscount, formatCouponDiscountLabel } from '@/lib/coupon';
+import { calcMaxUsableMileage } from '@/lib/mileage';
 
 import { createPendingOrderAction } from '../../_actions/checkout';
-import type { CheckoutLineItem } from './types';
+import type { AvailableCouponOption, CheckoutLineItem } from './types';
 
 const TOSS_CLIENT_KEY = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '';
 const MANUAL_ENTRY_VALUE = 'manual';
@@ -28,6 +30,8 @@ type CheckoutFormProps = {
   defaultPhone: string;
   defaultEmail: string;
   addresses: Address[];
+  coupons: AvailableCouponOption[];
+  mileageBalance: number;
   customerKey: string;
 };
 
@@ -37,6 +41,8 @@ function CheckoutForm({
   defaultPhone,
   defaultEmail,
   addresses,
+  coupons,
+  mileageBalance,
   customerKey,
 }: CheckoutFormProps) {
   const defaultAddress = addresses.find((address) => address.isDefault) ?? addresses[0];
@@ -50,6 +56,8 @@ function CheckoutForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isWidgetReady, setWidgetReady] = useState(false);
+  const [selectedCouponId, setSelectedCouponId] = useState<string>('');
+  const [mileageInput, setMileageInput] = useState('');
 
   function handleSelectAddress(value: string) {
     setSelectedAddressId(value);
@@ -66,7 +74,17 @@ function CheckoutForm({
 
   const widgetsRef = useRef<TossPaymentsWidgets | null>(null);
 
-  const totalPrice = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const selectedCoupon = coupons.find((coupon) => String(coupon.userCouponId) === selectedCouponId);
+  const isCouponEligible = !selectedCoupon || subtotal >= selectedCoupon.minOrderAmount;
+  const discountAmount =
+    selectedCoupon && isCouponEligible ? calcCouponDiscount(subtotal, selectedCoupon) : 0;
+  const amountAfterCoupon = subtotal - discountAmount;
+  const maxUsableMileage = calcMaxUsableMileage(mileageBalance, amountAfterCoupon);
+  const mileageInputValue = Math.max(0, Number(mileageInput) || 0);
+  const isMileageOverMax = mileageInputValue > maxUsableMileage;
+  const mileageUsed = Math.min(mileageInputValue, maxUsableMileage);
+  const totalPrice = amountAfterCoupon - mileageUsed;
 
   useEffect(() => {
     let cancelled = false;
@@ -83,7 +101,7 @@ function CheckoutForm({
       const widgets = tossPayments.widgets({ customerKey });
       widgetsRef.current = widgets;
 
-      await widgets.setAmount({ currency: 'KRW', value: totalPrice });
+      await widgets.setAmount({ currency: 'KRW', value: subtotal });
       await Promise.all([
         widgets.renderPaymentMethods({ selector: '#toss-payment-method', variantKey: 'DEFAULT' }),
         widgets.renderAgreement({ selector: '#toss-agreement', variantKey: 'AGREEMENT' }),
@@ -101,6 +119,12 @@ function CheckoutForm({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customerKey]);
+
+  // 쿠폰 선택이 바뀔 때마다 결제창에 표시되는 청구 금액도 함께 갱신한다.
+  useEffect(() => {
+    if (!isWidgetReady) return;
+    widgetsRef.current?.setAmount({ currency: 'KRW', value: totalPrice }).catch(() => {});
+  }, [isWidgetReady, totalPrice]);
 
   async function handleSubmit() {
     if (!recipientName.trim() || !recipientPhone.trim() || !recipientAddress.trim()) {
@@ -126,6 +150,8 @@ function CheckoutForm({
       recipientPhone,
       recipientAddress,
       paymentMethod: '토스페이먼츠',
+      userCouponId: selectedCoupon && isCouponEligible ? selectedCoupon.userCouponId : undefined,
+      mileageToUse: mileageUsed > 0 ? mileageUsed : undefined,
     });
 
     if (pending.error || !pending.orderId || !pending.orderName || pending.amount == null) {
@@ -246,6 +272,70 @@ function CheckoutForm({
       </section>
 
       <section className="flex flex-col gap-3.5">
+        <h2 className="text-xs font-semibold tracking-wide text-neutral-900 uppercase">쿠폰 사용</h2>
+        {coupons.length === 0 ? (
+          <p className="text-sm text-neutral-400">사용 가능한 쿠폰이 없습니다.</p>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <select
+              aria-label="쿠폰 선택"
+              className={SELECT_CLASS}
+              value={selectedCouponId}
+              onChange={(e) => setSelectedCouponId(e.target.value)}
+            >
+              <option value="">쿠폰 미사용</option>
+              {coupons.map((coupon) => (
+                <option
+                  key={coupon.userCouponId}
+                  value={coupon.userCouponId}
+                  disabled={subtotal < coupon.minOrderAmount}
+                >
+                  {coupon.name} · {formatCouponDiscountLabel(coupon)}
+                  {subtotal < coupon.minOrderAmount ? ` (최소주문금액 ${formatPrice(coupon.minOrderAmount)} 미달)` : ''}
+                </option>
+              ))}
+            </select>
+            {selectedCoupon && !isCouponEligible && (
+              <p className="text-sm text-red-600">
+                최소 주문금액 {formatPrice(selectedCoupon.minOrderAmount)} 이상부터 사용할 수 있는 쿠폰입니다.
+              </p>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs font-semibold tracking-wide text-neutral-900 uppercase">적립금 사용</h2>
+          <span className="text-xs text-neutral-400">보유 {formatPrice(mileageBalance)}</span>
+        </div>
+        {maxUsableMileage <= 0 ? (
+          <p className="text-sm text-neutral-400">사용 가능한 적립금이 없습니다.</p>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex gap-2">
+              <Input
+                size="small"
+                type="number"
+                min={0}
+                max={maxUsableMileage}
+                className={INPUT_CLASS}
+                placeholder="사용할 적립금을 입력하세요"
+                value={mileageInput}
+                onChange={(e) => setMileageInput(e.target.value)}
+              />
+              <Button type="button" variant="outline" onClick={() => setMileageInput(String(maxUsableMileage))}>
+                전액사용
+              </Button>
+            </div>
+            {isMileageOverMax && (
+              <p className="text-sm text-red-600">최대 {formatPrice(maxUsableMileage)}까지 사용할 수 있습니다.</p>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3.5">
         <h2 className="text-xs font-semibold tracking-wide text-neutral-900 uppercase">결제 수단</h2>
         <div id="toss-payment-method" />
         <div id="toss-agreement" />
@@ -254,9 +344,27 @@ function CheckoutForm({
         )}
       </section>
 
-      <div className="flex items-center justify-between border-y border-neutral-200 py-4">
-        <span className="text-sm text-neutral-700">총 결제금액</span>
-        <span className="text-lg font-bold text-neutral-900">{formatPrice(totalPrice)}</span>
+      <div className="flex flex-col gap-2 border-y border-neutral-200 py-4">
+        <div className="flex items-center justify-between text-sm text-neutral-500">
+          <span>상품금액</span>
+          <span>{formatPrice(subtotal)}</span>
+        </div>
+        {discountAmount > 0 && (
+          <div className="flex items-center justify-between text-sm text-neutral-500">
+            <span>쿠폰 할인</span>
+            <span>-{formatPrice(discountAmount)}</span>
+          </div>
+        )}
+        {mileageUsed > 0 && (
+          <div className="flex items-center justify-between text-sm text-neutral-500">
+            <span>적립금 사용</span>
+            <span>-{formatPrice(mileageUsed)}</span>
+          </div>
+        )}
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-neutral-700">총 결제금액</span>
+          <span className="text-lg font-bold text-neutral-900">{formatPrice(totalPrice)}</span>
+        </div>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}

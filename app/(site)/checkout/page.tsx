@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { getSessionUser } from '@/lib/auth/session';
 import { getAddresses } from '@/lib/db/addresses';
 import { getCartItemsByIds } from '@/lib/db/cart';
+import { getAvailableCouponsForCheckout } from '@/lib/db/coupons';
+import { getMileageBalance } from '@/lib/db/mileage';
 import { getProductOptionSummary } from '@/lib/db/products';
 import { findUserById } from '@/lib/db/users';
 
@@ -69,7 +71,12 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
     redirect('/cart');
   }
 
-  const [me, addresses] = await Promise.all([findUserById(user.id), getAddresses(user.id)]);
+  const [me, addresses, coupons, mileageBalance] = await Promise.all([
+    findUserById(user.id),
+    getAddresses(user.id),
+    getAvailableCouponsForCheckout(user.id),
+    getMileageBalance(user.id),
+  ]);
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
@@ -82,6 +89,8 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
         defaultPhone={me?.phone ?? ''}
         defaultEmail={me?.email ?? user.email}
         addresses={addresses}
+        coupons={coupons}
+        mileageBalance={mileageBalance}
         customerKey={`user_${user.id}`}
       />
     </main>

@@ -46,6 +46,24 @@ function OrderDetailView({ order }: { order: OrderDetail }) {
           <dt className="mb-1 text-neutral-500">결제수단</dt>
           <dd className="text-neutral-900">{order.paymentMethod}</dd>
         </div>
+        {order.discountAmount > 0 && (
+          <div>
+            <dt className="mb-1 text-neutral-500">쿠폰 할인</dt>
+            <dd className="text-neutral-900">-{formatPrice(order.discountAmount)}</dd>
+          </div>
+        )}
+        {order.mileageUsed > 0 && (
+          <div>
+            <dt className="mb-1 text-neutral-500">적립금 사용</dt>
+            <dd className="text-neutral-900">-{formatPrice(order.mileageUsed)}</dd>
+          </div>
+        )}
+        {order.mileageEarned > 0 && (
+          <div>
+            <dt className="mb-1 text-neutral-500">적립금 적립</dt>
+            <dd className="text-neutral-900">+{formatPrice(order.mileageEarned)}</dd>
+          </div>
+        )}
         <div>
           <dt className="mb-1 text-neutral-500">총 결제금액</dt>
           <dd className="font-semibold text-neutral-900">{formatPrice(order.totalAmount)}</dd>

@@ -22,6 +22,7 @@ type StoreSettingsRow = {
   seo_robots_custom_text: string;
   seo_llms_mode: string;
   seo_llms_custom_text: string;
+  mileage_earn_rate: number;
 };
 
 export type StoreSettings = {
@@ -46,6 +47,7 @@ export type StoreSettings = {
   seoRobotsCustomText: string;
   seoLlmsMode: SeoFileMode;
   seoLlmsCustomText: string;
+  mileageEarnRate: number;
 };
 
 type SeoFileMode = 'auto' | 'custom';
@@ -72,6 +74,7 @@ const DEFAULT_STORE_SETTINGS: StoreSettings = {
   seoRobotsCustomText: '',
   seoLlmsMode: 'auto',
   seoLlmsCustomText: '',
+  mileageEarnRate: 1,
 };
 
 function toStoreSettings(row: StoreSettingsRow): StoreSettings {
@@ -97,6 +100,7 @@ function toStoreSettings(row: StoreSettingsRow): StoreSettings {
     seoRobotsCustomText: row.seo_robots_custom_text,
     seoLlmsMode: row.seo_llms_mode === 'custom' ? 'custom' : 'auto',
     seoLlmsCustomText: row.seo_llms_custom_text,
+    mileageEarnRate: row.mileage_earn_rate,
   };
 }
 
@@ -165,6 +169,21 @@ async function updateShippingPolicy(input: ShippingPolicyInput): Promise<void> {
     .run();
 }
 
+// 적립금 정책: 주문 결제 완료 시 "실 결제금액"의 N%를 적립한다.
+async function updateMileagePolicy(earnRate: number): Promise<void> {
+  const db = await getDb();
+  await db
+    .prepare(
+      `INSERT INTO store_settings (id, mileage_earn_rate)
+       VALUES (1, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         mileage_earn_rate = excluded.mileage_earn_rate,
+         updated_at = CURRENT_TIMESTAMP`
+    )
+    .bind(earnRate)
+    .run();
+}
+
 type SeoSettingsInput = {
   siteName: string;
   siteDescription: string;
@@ -219,5 +238,5 @@ async function updateSeoSettings(input: SeoSettingsInput): Promise<void> {
     .run();
 }
 
-export { getStoreSettings, updateSeoSettings, updateShippingPolicy, updateStoreInfo };
+export { getStoreSettings, updateMileagePolicy, updateSeoSettings, updateShippingPolicy, updateStoreInfo };
 export type { SeoFileMode };

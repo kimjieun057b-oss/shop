@@ -58,6 +58,8 @@ CREATE TABLE IF NOT EXISTS store_settings (
   seo_robots_custom_text TEXT NOT NULL DEFAULT '',
   seo_llms_mode TEXT NOT NULL DEFAULT 'auto' CHECK (seo_llms_mode IN ('auto', 'custom')),
   seo_llms_custom_text TEXT NOT NULL DEFAULT '',
+  -- 적립금 정책: 주문 결제 완료 시 "실 결제금액(쿠폰·적립금 차감 후)"의 N%를 적립한다.
+  mileage_earn_rate INTEGER NOT NULL DEFAULT 1,
   updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
 
@@ -224,7 +226,15 @@ CREATE TABLE IF NOT EXISTS orders (
   user_id INTEGER NOT NULL REFERENCES users(id),
   status TEXT NOT NULL DEFAULT '결제완료',
   payment_method TEXT NOT NULL DEFAULT '',
+  -- total_amount는 쿠폰 할인·적립금 사용이 모두 반영된 "실제 결제 금액"(토스페이먼츠 청구액과 일치)이다.
+  -- discount_amount/user_coupon_id는 쿠폰을 쓰지 않은 주문이면 각각 0/NULL이다.
   total_amount INTEGER NOT NULL,
+  discount_amount INTEGER NOT NULL DEFAULT 0,
+  user_coupon_id INTEGER REFERENCES user_coupons(id),
+  -- mileage_used: 이 주문에서 사용한 적립금(결제금액에서 차감). mileage_earned: 이 주문으로
+  -- 적립된 금액(결제 완료 시 즉시 지급). 둘 다 mileage_ledger에 같은 금액의 행이 남는다.
+  mileage_used INTEGER NOT NULL DEFAULT 0,
+  mileage_earned INTEGER NOT NULL DEFAULT 0,
   recipient_name TEXT NOT NULL,
   recipient_phone TEXT NOT NULL,
   recipient_address TEXT NOT NULL,
@@ -322,3 +332,54 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 );
 
 CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user_id ON password_reset_tokens(user_id);
+
+-- 쿠폰관리: 관리자가 등록하는 쿠폰 정책(종류). discount_type이 'fixed'면 discount_value를
+-- 원 단위로, 'percent'면 %로 쓴다. max_discount_amount는 정률 쿠폰의 최대 할인 금액이며
+-- 0이면 제한이 없다(정액 쿠폰에서는 쓰지 않는다). valid_days는 "발급일로부터 N일"이다.
+-- status가 '중지'면 신규 발급만 막고, 이미 발급된 user_coupons는 그대로 쓸 수 있다.
+CREATE TABLE IF NOT EXISTS coupons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  discount_type TEXT NOT NULL CHECK (discount_type IN ('fixed', 'percent')),
+  discount_value INTEGER NOT NULL,
+  min_order_amount INTEGER NOT NULL DEFAULT 0,
+  max_discount_amount INTEGER NOT NULL DEFAULT 0,
+  valid_days INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT '사용',
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+-- 쿠폰 발급 내역: coupons(정책) 1건을 회원 1명에게 발급한 기록. expires_at은 발급 시점에
+-- coupons.valid_days로 계산해 고정 저장하므로, 이후 정책의 valid_days가 바뀌어도 이미
+-- 발급된 건의 만료일은 바뀌지 않는다. used_at/order_id는 결제에 실제로 사용했을 때만 채워진다
+-- (사용 전까지는 같은 회원이 같은 정책으로 여러 번 발급받아도 막지 않는다. 예: 이벤트 쿠폰 중복 지급).
+CREATE TABLE IF NOT EXISTS user_coupons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  coupon_id INTEGER NOT NULL REFERENCES coupons(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  issued_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  order_id INTEGER REFERENCES orders(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_coupons_user_id ON user_coupons(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_coupons_coupon_id ON user_coupons(coupon_id);
+
+-- 적립금 내역(원장): 적립/사용/지급/차감을 모두 한 테이블에 쌓는 이력 테이블이며, 현재 잔액은
+-- 이 테이블의 amount 합(SUM)으로 구한다(별도 잔액 컬럼을 두지 않아 동기화 문제가 없다).
+-- amount는 적립·관리자지급이면 양수, 사용·관리자차감이면 음수이고, balance_after는 그 시점의
+-- 잔액 스냅샷(이력 화면에서 매번 SUM을 다시 계산하지 않기 위한 값)이다.
+-- order_id는 주문 적립('적립')/주문 사용('사용')일 때만 채워지고, 관리자 지급/차감은 NULL이다.
+CREATE TABLE IF NOT EXISTS mileage_ledger (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  type TEXT NOT NULL CHECK (type IN ('적립', '사용', '관리자지급', '관리자차감')),
+  amount INTEGER NOT NULL,
+  balance_after INTEGER NOT NULL,
+  reason TEXT NOT NULL DEFAULT '',
+  order_id INTEGER REFERENCES orders(id),
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+CREATE INDEX IF NOT EXISTS idx_mileage_ledger_user_id ON mileage_ledger(user_id);

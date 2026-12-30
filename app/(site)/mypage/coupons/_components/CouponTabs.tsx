@@ -2,11 +2,10 @@
 
 import { useState } from 'react';
 
+import type { CouponDisplayItem } from '@/lib/db/coupons';
 import { cn } from '@/lib/utils';
 
-import type { MockCoupon } from '../../_lib/mockData';
-
-function CouponTabs({ coupons }: { coupons: MockCoupon[] }) {
+function CouponTabs({ coupons }: { coupons: CouponDisplayItem[] }) {
   const [tab, setTab] = useState<'available' | 'used'>('available');
 
   const available = coupons.filter((coupon) => coupon.status === 'available');

@@ -1,4 +1,8 @@
 import { getDb } from '@/lib/cloudflare';
+import { validateAndPriceCoupon, markUserCouponUsed } from '@/lib/db/coupons';
+import { consumeMileageForOrder, earnMileageForOrder, validateMileageUsage } from '@/lib/db/mileage';
+import { getStoreSettings } from '@/lib/db/settings';
+import { calcMileageEarn } from '@/lib/mileage';
 
 import type { OrderItem, OrderRow, OrderStatus } from '@/app/(admin)/operate-admin/orders/_components/types';
 import type { ShippingRow, ShipStatus } from '@/app/(admin)/operate-admin/shipping/_components/types';
@@ -9,6 +13,10 @@ type OrderDbRow = {
   status: OrderStatus;
   payment_method: string;
   total_amount: number;
+  discount_amount: number;
+  user_coupon_id: number | null;
+  mileage_used: number;
+  mileage_earned: number;
   recipient_name: string;
   recipient_phone: string;
   recipient_address: string;
@@ -35,6 +43,9 @@ export type OrderDetail = {
   status: OrderStatus;
   paymentMethod: string;
   totalAmount: number;
+  discountAmount: number;
+  mileageUsed: number;
+  mileageEarned: number;
   recipientName: string;
   recipientPhone: string;
   recipientAddress: string;
@@ -305,6 +316,9 @@ async function getOrderById(userId: number, orderId: number): Promise<OrderDetai
     status: order.status,
     paymentMethod: order.payment_method,
     totalAmount: order.total_amount,
+    discountAmount: order.discount_amount,
+    mileageUsed: order.mileage_used,
+    mileageEarned: order.mileage_earned,
     recipientName: order.recipient_name,
     recipientPhone: order.recipient_phone,
     recipientAddress: order.recipient_address,
@@ -375,6 +389,10 @@ type CreateOrderInput = {
   recipientAddress: string;
   paymentMethod: string;
   items: CreateOrderItemInput[];
+  // 체크아웃에서 선택한 쿠폰(user_coupons.id). 없으면 쿠폰 미적용.
+  userCouponId?: number;
+  // 체크아웃에서 사용할 적립금. 없으면 0원.
+  mileageToUse?: number;
 };
 
 type ProductOptionForOrderRow = {
@@ -403,9 +421,9 @@ type PricedOrderLineItem = {
 async function priceOrderItems(
   db: D1Database,
   items: CreateOrderItemInput[]
-): Promise<{ lineItems: PricedOrderLineItem[]; totalAmount: number }> {
+): Promise<{ lineItems: PricedOrderLineItem[]; subtotal: number }> {
   const lineItems: PricedOrderLineItem[] = [];
-  let totalAmount = 0;
+  let subtotal = 0;
 
   for (const item of items) {
     const row = await db
@@ -427,7 +445,7 @@ async function priceOrderItems(
     }
 
     const unitPrice = (row.discount_price ?? row.price) + row.additional_price;
-    totalAmount += unitPrice * item.quantity;
+    subtotal += unitPrice * item.quantity;
     lineItems.push({
       productId: row.product_id,
       productName: row.name,
@@ -437,18 +455,34 @@ async function priceOrderItems(
     });
   }
 
-  return { lineItems, totalAmount };
+  return { lineItems, subtotal };
 }
 
-// 결제창을 띄우기 전, 주문을 생성하지 않고 금액만 확정한다(재고·진열 상태 검증 포함).
+// 결제창을 띄우기 전, 주문을 생성하지 않고 금액만 확정한다(재고·진열 상태·쿠폰·적립금 검증 포함).
+// totalAmount는 쿠폰 할인과 적립금 사용이 모두 반영된, 실제로 토스페이먼츠에 청구할 금액이다.
 async function priceCheckoutItems(
-  items: CreateOrderItemInput[]
-): Promise<{ totalAmount: number; lineItems: PricedOrderLineItem[] }> {
+  items: CreateOrderItemInput[],
+  userId: number,
+  userCouponId?: number,
+  mileageToUse?: number
+): Promise<{
+  totalAmount: number;
+  discountAmount: number;
+  mileageUsed: number;
+  lineItems: PricedOrderLineItem[];
+}> {
   if (items.length === 0) {
     throw new Error('주문할 상품이 없습니다.');
   }
   const db = await getDb();
-  return priceOrderItems(db, items);
+  const { lineItems, subtotal } = await priceOrderItems(db, items);
+  const discountAmount =
+    userCouponId != null ? await validateAndPriceCoupon(db, userId, userCouponId, subtotal) : 0;
+  const amountAfterCoupon = subtotal - discountAmount;
+  const mileageUsed =
+    mileageToUse != null ? await validateMileageUsage(db, userId, mileageToUse, amountAfterCoupon) : 0;
+
+  return { lineItems, discountAmount, mileageUsed, totalAmount: amountAfterCoupon - mileageUsed };
 }
 
 async function createOrder(input: CreateOrderInput): Promise<number> {
@@ -457,18 +491,35 @@ async function createOrder(input: CreateOrderInput): Promise<number> {
   }
 
   const db = await getDb();
-  const { lineItems, totalAmount } = await priceOrderItems(db, input.items);
+  const { lineItems, subtotal } = await priceOrderItems(db, input.items);
+  const discountAmount =
+    input.userCouponId != null
+      ? await validateAndPriceCoupon(db, input.userId, input.userCouponId, subtotal)
+      : 0;
+  const amountAfterCoupon = subtotal - discountAmount;
+  const mileageUsed =
+    input.mileageToUse != null
+      ? await validateMileageUsage(db, input.userId, input.mileageToUse, amountAfterCoupon)
+      : 0;
+  const totalAmount = amountAfterCoupon - mileageUsed;
+
+  const { mileageEarnRate } = await getStoreSettings();
+  const mileageEarned = calcMileageEarn(totalAmount, mileageEarnRate);
 
   const orderRow = await db
     .prepare(
-      `INSERT INTO orders (user_id, payment_method, total_amount, recipient_name, recipient_phone, recipient_address)
-       VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO orders (user_id, payment_method, total_amount, discount_amount, user_coupon_id, mileage_used, mileage_earned, recipient_name, recipient_phone, recipient_address)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        RETURNING id`
     )
     .bind(
       input.userId,
       input.paymentMethod,
       totalAmount,
+      discountAmount,
+      input.userCouponId ?? null,
+      mileageUsed,
+      mileageEarned,
       input.recipientName.trim(),
       input.recipientPhone.trim(),
       input.recipientAddress.trim()
@@ -499,6 +550,13 @@ async function createOrder(input: CreateOrderInput): Promise<number> {
       .bind(item.quantity, item.productOptionId)
       .run();
   }
+
+  if (input.userCouponId != null) {
+    await markUserCouponUsed(db, input.userCouponId, orderId);
+  }
+
+  await consumeMileageForOrder(db, input.userId, mileageUsed, orderId);
+  await earnMileageForOrder(db, input.userId, mileageEarned, orderId);
 
   return orderId;
 }
