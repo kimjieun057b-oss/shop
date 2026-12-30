@@ -61,6 +61,7 @@ type StoreInfoForm = {
   storeName: string;
   ownerName: string;
   businessNo: string;
+  mailOrderBusinessNo: string;
   csPhone: string;
   csHours: string;
   csEmail: string;
@@ -125,6 +126,7 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
     storeName: settings.storeName,
     ownerName: settings.ownerName,
     businessNo: settings.businessNo,
+    mailOrderBusinessNo: settings.mailOrderBusinessNo,
     csPhone: settings.csPhone,
     csHours: settings.csHours,
     csEmail: settings.csEmail,
@@ -285,16 +287,28 @@ function SettingsPageClient({ settings, operators }: SettingsPageClientProps) {
                 </AdminFormField>
               </AdminFormGrid>
 
-              <AdminFormField label="사업자등록번호">
-                <Input
-                  size="small"
-                  placeholder="예) 123-45-67890"
-                  value={storeInfo.businessNo}
-                  onChange={(event) =>
-                    setStoreInfo((prev) => ({ ...prev, businessNo: event.target.value }))
-                  }
-                />
-              </AdminFormField>
+              <AdminFormGrid>
+                <AdminFormField label="사업자등록번호">
+                  <Input
+                    size="small"
+                    placeholder="예) 123-45-67890"
+                    value={storeInfo.businessNo}
+                    onChange={(event) =>
+                      setStoreInfo((prev) => ({ ...prev, businessNo: event.target.value }))
+                    }
+                  />
+                </AdminFormField>
+                <AdminFormField label="통신판매업 신고번호">
+                  <Input
+                    size="small"
+                    placeholder="예) 2026-서울강남-00000"
+                    value={storeInfo.mailOrderBusinessNo}
+                    onChange={(event) =>
+                      setStoreInfo((prev) => ({ ...prev, mailOrderBusinessNo: event.target.value }))
+                    }
+                  />
+                </AdminFormField>
+              </AdminFormGrid>
 
               <AdminFormGrid>
                 <AdminFormField label="고객센터 전화번호">

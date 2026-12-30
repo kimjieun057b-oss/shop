@@ -31,6 +31,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         storeName={settings.storeName || '쇼핑몰'}
         ownerName={settings.ownerName}
         businessNo={settings.businessNo}
+        mailOrderBusinessNo={settings.mailOrderBusinessNo}
         csPhone={settings.csPhone}
         csHours={settings.csHours}
         csEmail={settings.csEmail}

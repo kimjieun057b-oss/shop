@@ -4,12 +4,21 @@ type FooterProps = {
   storeName: string;
   ownerName: string;
   businessNo: string;
+  mailOrderBusinessNo: string;
   csPhone: string;
   csHours: string;
   csEmail: string;
 };
 
-function Footer({ storeName, ownerName, businessNo, csPhone, csHours, csEmail }: FooterProps) {
+function Footer({
+  storeName,
+  ownerName,
+  businessNo,
+  mailOrderBusinessNo,
+  csPhone,
+  csHours,
+  csEmail,
+}: FooterProps) {
   return (
     <footer className="border-t border-neutral-200 bg-white">
       <div className="mx-auto max-w-(--width-shop-canvas) px-4 py-12 sm:px-6 lg:px-9">
@@ -35,6 +44,7 @@ function Footer({ storeName, ownerName, businessNo, csPhone, csHours, csEmail }:
             <p className="font-semibold text-neutral-700">{storeName}</p>
             {ownerName && <p>대표자 {ownerName}</p>}
             {businessNo && <p>사업자등록번호 {businessNo}</p>}
+            {mailOrderBusinessNo && <p>통신판매업신고번호 {mailOrderBusinessNo}</p>}
           </div>
           <div className="space-y-1">
             {csPhone && <p>고객센터 {csPhone}</p>}

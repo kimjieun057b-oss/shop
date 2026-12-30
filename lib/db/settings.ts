@@ -4,6 +4,7 @@ type StoreSettingsRow = {
   store_name: string;
   owner_name: string;
   business_no: string;
+  mail_order_business_no: string;
   cs_phone: string;
   cs_hours: string;
   cs_email: string;
@@ -29,6 +30,7 @@ export type StoreSettings = {
   storeName: string;
   ownerName: string;
   businessNo: string;
+  mailOrderBusinessNo: string;
   csPhone: string;
   csHours: string;
   csEmail: string;
@@ -56,6 +58,7 @@ const DEFAULT_STORE_SETTINGS: StoreSettings = {
   storeName: '',
   ownerName: '',
   businessNo: '',
+  mailOrderBusinessNo: '',
   csPhone: '',
   csHours: '',
   csEmail: '',
@@ -82,6 +85,7 @@ function toStoreSettings(row: StoreSettingsRow): StoreSettings {
     storeName: row.store_name,
     ownerName: row.owner_name,
     businessNo: row.business_no,
+    mailOrderBusinessNo: row.mail_order_business_no,
     csPhone: row.cs_phone,
     csHours: row.cs_hours,
     csEmail: row.cs_email,
@@ -114,6 +118,7 @@ type StoreInfoInput = {
   storeName: string;
   ownerName: string;
   businessNo: string;
+  mailOrderBusinessNo: string;
   csPhone: string;
   csHours: string;
   csEmail: string;
@@ -123,12 +128,13 @@ async function updateStoreInfo(input: StoreInfoInput): Promise<void> {
   const db = await getDb();
   await db
     .prepare(
-      `INSERT INTO store_settings (id, store_name, owner_name, business_no, cs_phone, cs_hours, cs_email)
-       VALUES (1, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO store_settings (id, store_name, owner_name, business_no, mail_order_business_no, cs_phone, cs_hours, cs_email)
+       VALUES (1, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          store_name = excluded.store_name,
          owner_name = excluded.owner_name,
          business_no = excluded.business_no,
+         mail_order_business_no = excluded.mail_order_business_no,
          cs_phone = excluded.cs_phone,
          cs_hours = excluded.cs_hours,
          cs_email = excluded.cs_email,
@@ -138,6 +144,7 @@ async function updateStoreInfo(input: StoreInfoInput): Promise<void> {
       input.storeName.trim(),
       input.ownerName.trim(),
       input.businessNo.trim(),
+      input.mailOrderBusinessNo.trim(),
       input.csPhone.trim(),
       input.csHours.trim(),
       input.csEmail.trim()

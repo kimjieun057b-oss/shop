@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS store_settings (
   store_name TEXT NOT NULL DEFAULT '',
   owner_name TEXT NOT NULL DEFAULT '',
   business_no TEXT NOT NULL DEFAULT '',
+  -- mail_order_business_no: 통신판매업 신고번호(전자상거래법상 쇼핑몰 푸터 표기 필수 항목).
+  mail_order_business_no TEXT NOT NULL DEFAULT '',
   cs_phone TEXT NOT NULL DEFAULT '',
   cs_hours TEXT NOT NULL DEFAULT '',
   cs_email TEXT NOT NULL DEFAULT '',

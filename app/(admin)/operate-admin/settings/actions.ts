@@ -26,6 +26,7 @@ type StoreInfoInput = {
   storeName: string;
   ownerName: string;
   businessNo: string;
+  mailOrderBusinessNo: string;
   csPhone: string;
   csHours: string;
   csEmail: string;
