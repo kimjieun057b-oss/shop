@@ -5,6 +5,8 @@ import { z } from 'zod';
 
 import { hashPassword, verifyPassword } from '@/lib/auth/password';
 import { createSession, destroySession } from '@/lib/auth/session';
+import { clearGuestCart, getGuestCart } from '@/lib/cart/guest-cart';
+import { mergeGuestCartItems } from '@/lib/db/cart';
 import { consumePasswordResetToken, createPasswordResetToken } from '@/lib/db/password-reset';
 import { createUser, findUserByEmail, updateLastLogin, updateUserPassword } from '@/lib/db/users';
 import { sendPasswordResetEmail } from '@/lib/email';
@@ -37,6 +39,13 @@ const signupSchema = z
     path: ['passwordConfirm'],
   });
 
+async function mergeGuestCartOnLogin(userId: number): Promise<void> {
+  const guestCart = await getGuestCart();
+  if (guestCart.length === 0) return;
+  await mergeGuestCartItems(userId, guestCart);
+  await clearGuestCart();
+}
+
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email('올바른 이메일 형식이 아닙니다.'),
   password: z.string().min(1, '비밀번호를 입력해 주세요.'),
@@ -67,6 +76,7 @@ async function signupAction(_prevState: AuthActionState, formData: FormData): Pr
   const user = await createUser({ email, passwordHash, name, phone });
   await createSession({ id: user.id, email: user.email, name: user.name });
   await updateLastLogin(user.id);
+  await mergeGuestCartOnLogin(user.id);
 
   redirect('/');
 }
@@ -96,6 +106,7 @@ async function loginAction(_prevState: AuthActionState, formData: FormData): Pro
 
   await createSession({ id: user.id, email: user.email, name: user.name });
   await updateLastLogin(user.id);
+  await mergeGuestCartOnLogin(user.id);
 
   redirect('/');
 }

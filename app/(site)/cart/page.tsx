@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
 
 import { getSessionUser } from '@/lib/auth/session';
-import { getCartItems } from '@/lib/db/cart';
+import { getGuestCart } from '@/lib/cart/guest-cart';
+import { getCartItems, getCartItemsByOptionIds } from '@/lib/db/cart';
 
 import { CartPageClient } from './_components/CartPageClient';
 
@@ -14,11 +14,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function CartPage() {
   const user = await getSessionUser();
-  if (!user) {
-    redirect('/login');
-  }
-
-  const items = await getCartItems(user.id);
+  const items = user ? await getCartItems(user.id) : await getCartItemsByOptionIds(await getGuestCart());
 
   return (
     <main className="mx-auto max-w-300 px-4 py-10 sm:px-6 sm:py-12">

@@ -1,4 +1,5 @@
 import { getDb } from '@/lib/cloudflare';
+import type { GuestCartEntry } from '@/lib/cart/guest-cart';
 
 export type CartItemDetail = {
   id: number;
@@ -76,6 +77,62 @@ async function getCartItemsByIds(userId: number, ids: number[]): Promise<CartIte
   return results.map(toCartItemDetail);
 }
 
+type GuestCartOptionRow = {
+  product_option_id: number;
+  product_id: number;
+  name: string;
+  thumbnail_url: string;
+  price: number;
+  discount_price: number | null;
+  color: string;
+  size: number;
+  additional_price: number;
+  stock: number;
+};
+
+// 비회원 장바구니는 cart_items 행이 없어 cart_item id 대신 product_option_id를 식별자로 쓴다.
+async function getCartItemsByOptionIds(entries: GuestCartEntry[]): Promise<CartItemDetail[]> {
+  if (entries.length === 0) return [];
+  const db = await getDb();
+  const ids = entries.map((entry) => entry.productOptionId);
+  const placeholders = ids.map(() => '?').join(', ');
+  const { results } = await db
+    .prepare(
+      `SELECT
+         o.id AS product_option_id,
+         p.id AS product_id, p.name, p.thumbnail_url, p.price, p.discount_price,
+         o.color, o.size, o.additional_price, o.stock
+       FROM product_options o
+       JOIN products p ON p.id = o.product_id
+       WHERE o.id IN (${placeholders})`
+    )
+    .bind(...ids)
+    .all<GuestCartOptionRow>();
+
+  const quantityByOptionId = new Map(entries.map((entry) => [entry.productOptionId, entry.quantity]));
+  return results.map((row) => {
+    const basePrice = row.discount_price ?? row.price;
+    return {
+      id: row.product_option_id,
+      productId: row.product_id,
+      productOptionId: row.product_option_id,
+      name: row.name,
+      thumbnailUrl: row.thumbnail_url,
+      color: row.color,
+      size: row.size,
+      unitPrice: basePrice + row.additional_price,
+      quantity: quantityByOptionId.get(row.product_option_id) ?? 1,
+      stock: row.stock,
+    };
+  });
+}
+
+async function mergeGuestCartItems(userId: number, entries: GuestCartEntry[]): Promise<void> {
+  for (const entry of entries) {
+    await addToCart(userId, entry.productOptionId, entry.quantity);
+  }
+}
+
 async function addToCart(userId: number, productOptionId: number, quantity: number): Promise<void> {
   const db = await getDb();
   await db
@@ -115,6 +172,8 @@ export {
   addToCart,
   getCartItems,
   getCartItemsByIds,
+  getCartItemsByOptionIds,
+  mergeGuestCartItems,
   removeCartItem,
   removeCartItems,
   updateCartItemQuantity,
