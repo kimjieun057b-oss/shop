@@ -216,8 +216,8 @@ CREATE TABLE IF NOT EXISTS recent_views (
 
 CREATE INDEX IF NOT EXISTS idx_recent_views_user_id ON recent_views(user_id);
 
--- 주문관리: 결제(토스페이먼츠) 연동 전 단계라 payment_method는 결제수단 라벨만 저장하고,
--- 실제 결제 승인 없이 주문 생성 즉시 '결제완료' 상태로 둔다. 주문번호는 저장하지 않고
+-- 주문관리: 토스페이먼츠 결제 승인(/confirm)이 성공한 뒤에만 주문이 생성되고 '결제완료'
+-- 상태로 시작한다. payment_method는 결제수단 표시용 라벨이다. 주문번호는 저장하지 않고
 -- id/created_at으로부터 화면에서 계산해 만든다(예: 20261218-00005).
 -- carrier/tracking_number는 배송관리 화면에서 관리자가 입력하는 택배사/운송장번호다.
 -- 주문 상태가 '배송준비'일 때는 비어 있을 수 있고, '발송 처리' 시점에 채워진다.
@@ -235,6 +235,11 @@ CREATE TABLE IF NOT EXISTS orders (
   -- 적립된 금액(결제 완료 시 즉시 지급). 둘 다 mileage_ledger에 같은 금액의 행이 남는다.
   mileage_used INTEGER NOT NULL DEFAULT 0,
   mileage_earned INTEGER NOT NULL DEFAULT 0,
+  -- payment_key: 토스페이먼츠 결제 승인 응답의 paymentKey. 취소/환불 요청을 관리자가
+  -- 승인할 때 이 값으로 결제취소 API(/v1/payments/{paymentKey}/cancel)를 호출한다.
+  -- refunded_amount: 지금까지 승인되어 실제 환불된 누적 금액(부분환불 포함).
+  payment_key TEXT NOT NULL DEFAULT '',
+  refunded_amount INTEGER NOT NULL DEFAULT 0,
   recipient_name TEXT NOT NULL,
   recipient_phone TEXT NOT NULL,
   recipient_address TEXT NOT NULL,
@@ -248,17 +253,53 @@ CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders(user_id);
 
 -- 주문 상품 스냅샷: 상품명/옵션/가격이 나중에 바뀌어도 과거 주문 내역은 주문 시점 값을
 -- 그대로 보여줘야 하므로 products/product_options를 매번 조인하지 않고 그대로 복사해 둔다.
+-- product_option_id는 취소/환불 승인 시 재고를 정확히 복구하기 위한 참조다(이 컬럼이
+-- 생기기 전에 만들어진 과거 주문은 NULL일 수 있고, 그 경우 재고 복구는 건너뛴다).
+-- cancelled_quantity는 지금까지 승인된 취소/환불 요청으로 뺀 수량의 누적값이며,
+-- quantity - cancelled_quantity가 현재 유효(취소되지 않은) 수량이다.
 CREATE TABLE IF NOT EXISTS order_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id INTEGER NOT NULL REFERENCES orders(id),
   product_id INTEGER NOT NULL REFERENCES products(id),
+  product_option_id INTEGER REFERENCES product_options(id),
   product_name TEXT NOT NULL,
   option_label TEXT NOT NULL,
   quantity INTEGER NOT NULL,
-  price INTEGER NOT NULL
+  price INTEGER NOT NULL,
+  cancelled_quantity INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
+
+-- 취소/환불 요청: 고객이 주문상세에서 상품(옵션) 단위로 취소/환불을 요청하면 생기는 1건.
+-- previous_status는 요청 당시 주문 상태(결제완료/배송준비)를 보관해, 관리자가 반려하거나
+-- 부분승인했을 때 주문을 그 상태로 되돌리기 위한 값이다. 요청이 '요청' 상태인 동안
+-- orders.status는 '취소요청'으로 바뀌어 기존 주문관리 화면의 취소·환불 필터에 그대로 잡힌다.
+-- refund_amount는 '승인' 처리 시 실제로 토스페이먼츠에 취소 요청한 금액이 기록된다.
+CREATE TABLE IF NOT EXISTS order_cancel_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL REFERENCES orders(id),
+  previous_status TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT '요청' CHECK (status IN ('요청', '승인', '반려')),
+  refund_amount INTEGER NOT NULL DEFAULT 0,
+  reject_reason TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  resolved_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_order_cancel_requests_order_id ON order_cancel_requests(order_id);
+
+-- 취소/환불 요청에 포함된 상품(주문상품) 단위 요청 수량. quantity는 order_items.quantity -
+-- cancelled_quantity(그 시점의 잔여 수량)를 넘을 수 없다.
+CREATE TABLE IF NOT EXISTS order_cancel_request_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  request_id INTEGER NOT NULL REFERENCES order_cancel_requests(id),
+  order_item_id INTEGER NOT NULL REFERENCES order_items(id),
+  quantity INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_order_cancel_request_items_request_id ON order_cancel_request_items(request_id);
 
 -- 상품 리뷰/평점: 구매 인증 리뷰. order_item_id에 UNIQUE 제약을 둬서 실제 주문한 상품
 -- 옵션(order_items) 1건당 리뷰 1건만 작성할 수 있게 하고, 가짜/중복 리뷰를 막는다.

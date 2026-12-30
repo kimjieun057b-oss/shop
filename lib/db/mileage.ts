@@ -129,8 +129,40 @@ async function adjustMileageByAdmin(
     .run();
 }
 
+// 주문 취소/환불 승인 시 호출한다. refundUsed(이 주문에서 사용했던 적립금 환급)와
+// clawbackEarned(이 주문으로 지급됐던 적립금 회수)를 각각 원장에 반영한다. 환수로 잔액이
+// 음수가 될 수 있는데(이미 다른 곳에 써버린 경우), 별도로 막지 않고 그대로 기록한다.
+async function applyMileageReversal(
+  db: D1Database,
+  userId: number,
+  orderId: number,
+  { refundUsed, clawbackEarned }: { refundUsed: number; clawbackEarned: number }
+): Promise<void> {
+  if (refundUsed > 0) {
+    const balance = await getMileageBalance(userId, db);
+    await db
+      .prepare(
+        `INSERT INTO mileage_ledger (user_id, type, amount, balance_after, reason, order_id)
+         VALUES (?, '관리자지급', ?, ?, '주문 취소로 인한 사용 적립금 환급', ?)`
+      )
+      .bind(userId, refundUsed, balance + refundUsed, orderId)
+      .run();
+  }
+  if (clawbackEarned > 0) {
+    const balance = await getMileageBalance(userId, db);
+    await db
+      .prepare(
+        `INSERT INTO mileage_ledger (user_id, type, amount, balance_after, reason, order_id)
+         VALUES (?, '관리자차감', ?, ?, '주문 취소/환불로 인한 적립금 회수', ?)`
+      )
+      .bind(userId, -clawbackEarned, balance - clawbackEarned, orderId)
+      .run();
+  }
+}
+
 export {
   adjustMileageByAdmin,
+  applyMileageReversal,
   consumeMileageForOrder,
   earnMileageForOrder,
   getMileageBalance,

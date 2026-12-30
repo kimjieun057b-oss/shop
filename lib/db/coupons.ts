@@ -350,6 +350,16 @@ async function markUserCouponUsed(db: D1Database, userCouponId: number, orderId:
   }
 }
 
+// 주문 전체 취소/환불이 승인됐을 때만 호출한다. 쿠폰을 다시 미사용 상태로 되돌려
+// 고객이 재사용할 수 있게 한다(부분 취소/환불일 때는 호출하지 않는다 — 쿠폰은 주문
+// 전체에 걸리는 할인이라 일부만 복구할 방법이 없다).
+async function revertCouponUsage(db: D1Database, userCouponId: number): Promise<void> {
+  await db
+    .prepare('UPDATE user_coupons SET used_at = NULL, order_id = NULL WHERE id = ?')
+    .bind(userCouponId)
+    .run();
+}
+
 export {
   createCouponPolicy,
   formatCouponDiscountLabel,
@@ -361,6 +371,7 @@ export {
   issueCouponToAllMembers,
   issueCouponToUser,
   markUserCouponUsed,
+  revertCouponUsage,
   setCouponPolicyStatus,
   updateCouponPolicy,
   validateAndPriceCoupon,

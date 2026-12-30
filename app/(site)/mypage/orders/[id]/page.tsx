@@ -44,7 +44,10 @@ export default async function MyOrderDetailPage({ params }: MyOrderDetailPagePro
         </Link>
       </div>
 
-      <OrderDetailView order={order} />
+      <OrderDetailView
+        order={order}
+        canRequestCancel={order.status === '결제완료' || order.status === '배송준비'}
+      />
     </div>
   );
 }

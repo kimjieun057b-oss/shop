@@ -38,7 +38,7 @@ import {
 } from '@/components/domain/admin';
 
 import { useAdminToastContext } from '../../_components/admin-toast-context';
-import { updateOrderStatusAction } from '../actions';
+import { approveCancelRequestAction, rejectCancelRequestAction, updateOrderStatusAction } from '../actions';
 import type { OrderRow, OrderStatus } from './types';
 
 const ORDER_STATUS_OPTIONS: OrderStatus[] = [
@@ -92,6 +92,8 @@ function OrdersPageClient({ orders: initialOrders }: { orders: OrderRow[] }) {
 
   const [detailOrderId, setDetailOrderId] = useState<number | null>(null);
   const [pendingStatus, setPendingStatus] = useState<OrderStatus>('결제완료');
+  const [rejectReason, setRejectReason] = useState('');
+  const [isResolving, setIsResolving] = useState(false);
 
   const summary = useMemo(
     () => ({
@@ -130,10 +132,49 @@ function OrdersPageClient({ orders: initialOrders }: { orders: OrderRow[] }) {
   function openDetail(order: OrderRow) {
     setDetailOrderId(order.id);
     setPendingStatus(order.status);
+    setRejectReason('');
   }
 
   function closeDetail() {
     setDetailOrderId(null);
+  }
+
+  async function handleApproveCancelRequest() {
+    if (!detailOrder?.activeCancelRequest) return;
+    setIsResolving(true);
+    try {
+      const result = await approveCancelRequestAction(detailOrder.activeCancelRequest.id);
+      if (result.error) {
+        showToast(result.error);
+        return;
+      }
+      showToast(`주문번호 ${detailOrder.no}의 취소/환불 요청을 승인했습니다.`);
+      closeDetail();
+      router.refresh();
+    } finally {
+      setIsResolving(false);
+    }
+  }
+
+  async function handleRejectCancelRequest() {
+    if (!detailOrder?.activeCancelRequest) return;
+    if (!rejectReason.trim()) {
+      showToast('반려 사유를 입력해 주세요.');
+      return;
+    }
+    setIsResolving(true);
+    try {
+      const result = await rejectCancelRequestAction(detailOrder.activeCancelRequest.id, rejectReason);
+      if (result.error) {
+        showToast(result.error);
+        return;
+      }
+      showToast(`주문번호 ${detailOrder.no}의 취소/환불 요청을 반려했습니다.`);
+      closeDetail();
+      router.refresh();
+    } finally {
+      setIsResolving(false);
+    }
   }
 
   async function handleStatusSave() {
@@ -385,6 +426,62 @@ function OrdersPageClient({ orders: initialOrders }: { orders: OrderRow[] }) {
                     ))}
                   </AdminSelect>
                 </div>
+
+                {detailOrder.activeCancelRequest && (
+                  <div className="mt-4.5 rounded-md border border-red-200 bg-red-50 px-3.75 py-3.5">
+                    <p className="mb-2 text-sm font-medium text-red-700">고객 취소/환불 요청</p>
+                    <div className="mb-2.5 flex flex-col gap-1.5 text-sm">
+                      {detailOrder.activeCancelRequest.items.map((item) => (
+                        <div key={item.orderItemId} className="flex items-center justify-between text-gray-700">
+                          <span className="min-w-0 flex-1">
+                            {item.name}
+                            <span className="ml-1.5 text-gray-400">
+                              {item.option} · {item.quantity}개
+                            </span>
+                          </span>
+                          <span className="shrink-0 font-medium">{formatPrice(item.price * item.quantity)}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="mb-3 text-sm text-gray-600">
+                      사유: {detailOrder.activeCancelRequest.reason}
+                    </p>
+
+                    <div className="mb-3 flex gap-2">
+                      <Button
+                        size="small"
+                        onClick={handleApproveCancelRequest}
+                        disabled={isResolving}
+                      >
+                        승인(토스페이먼츠 결제취소)
+                      </Button>
+                    </div>
+
+                    <div className="flex items-end gap-2">
+                      <div className="flex-1">
+                        <label className="mb-1 block text-xs text-gray-500" htmlFor="reject-reason">
+                          반려 사유
+                        </label>
+                        <input
+                          id="reject-reason"
+                          type="text"
+                          value={rejectReason}
+                          onChange={(event) => setRejectReason(event.target.value)}
+                          placeholder="반려 사유를 입력하세요"
+                          className="w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-sm"
+                        />
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="small"
+                        onClick={handleRejectCancelRequest}
+                        disabled={isResolving}
+                      >
+                        반려
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </DialogBody>
               <DialogFooter>
                 <Button variant="outline" onClick={closeDetail}>

@@ -148,6 +148,7 @@ async function confirmPaymentAction(input: ConfirmPaymentInput): Promise<Confirm
       recipientPhone: draft.recipientPhone,
       recipientAddress: draft.recipientAddress,
       paymentMethod: draft.paymentMethod,
+      paymentKey: input.paymentKey,
       items: draft.items,
       userCouponId: draft.userCouponId,
       mileageToUse: draft.mileageToUse,
