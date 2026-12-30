@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 type ProductCardProps = {
   id: number;
@@ -9,9 +10,19 @@ type ProductCardProps = {
   discountPrice: number | null;
   isNew?: boolean;
   isBest?: boolean;
+  wishlistButton?: ReactNode;
 };
 
-function ProductCard({ id, name, thumbnailUrl, price, discountPrice, isNew, isBest }: ProductCardProps) {
+function ProductCard({
+  id,
+  name,
+  thumbnailUrl,
+  price,
+  discountPrice,
+  isNew,
+  isBest,
+  wishlistButton,
+}: ProductCardProps) {
   return (
     <Link href={`/products/${id}`} className="group block">
       <div className="relative aspect-square w-full overflow-hidden bg-neutral-100">
@@ -32,6 +43,7 @@ function ProductCard({ id, name, thumbnailUrl, price, discountPrice, isNew, isBe
             )}
           </div>
         )}
+        {wishlistButton && <div className="absolute top-2 right-2">{wishlistButton}</div>}
       </div>
       <div className="mt-3 space-y-1">
         <p className="text-sm text-neutral-900">{name}</p>

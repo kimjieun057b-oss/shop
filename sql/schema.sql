@@ -190,6 +190,30 @@ CREATE TABLE IF NOT EXISTS cart_items (
 
 CREATE INDEX IF NOT EXISTS idx_cart_items_user_id ON cart_items(user_id);
 
+-- 위시리스트(찜): 회원 1명 x 상품 1개당 한 행. 같은 상품을 다시 찜해도 중복 저장되지
+-- 않도록 (user_id, product_id)에 유니크 제약을 둔다.
+CREATE TABLE IF NOT EXISTS wishlists (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  UNIQUE (user_id, product_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_wishlists_user_id ON wishlists(user_id);
+
+-- 최근 본 상품: 회원 1명 x 상품 1개당 한 행만 유지하고, 같은 상품을 다시 보면
+-- viewed_at만 갱신해 조회 시각 기준 최신순으로 보여준다.
+CREATE TABLE IF NOT EXISTS recent_views (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  viewed_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  UNIQUE (user_id, product_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_recent_views_user_id ON recent_views(user_id);
+
 -- 주문관리: 결제(토스페이먼츠) 연동 전 단계라 payment_method는 결제수단 라벨만 저장하고,
 -- 실제 결제 승인 없이 주문 생성 즉시 '결제완료' 상태로 둔다. 주문번호는 저장하지 않고
 -- id/created_at으로부터 화면에서 계산해 만든다(예: 20261218-00005).

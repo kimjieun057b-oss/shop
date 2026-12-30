@@ -1,19 +1,27 @@
 import Link from 'next/link';
 
 import { Button } from '@/components/common/Button';
+import { getSessionUser } from '@/lib/auth/session';
 import { getCategoryOptions } from '@/lib/db/categories';
 import { getVisibleProducts } from '@/lib/db/products';
+import { getWishlistedProductIds } from '@/lib/db/wishlist';
 
 import { ProductCard } from './_components/ProductCard';
+import { WishlistButton } from './_components/WishlistButton';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [categories, newProducts, bestProducts] = await Promise.all([
+  const [user, categories, newProducts, bestProducts] = await Promise.all([
+    getSessionUser(),
     getCategoryOptions(),
     getVisibleProducts({ filter: 'new', limit: 8 }),
     getVisibleProducts({ filter: 'best', limit: 8 }),
   ]);
+
+  const wishlistedIds = user
+    ? await getWishlistedProductIds(user.id, [...newProducts, ...bestProducts].map((p) => p.id))
+    : new Set<number>();
 
   return (
     <div className="mx-auto max-w-(--width-shop-canvas) px-4 sm:px-6 lg:px-9">
@@ -73,6 +81,13 @@ export default async function Home() {
                 discountPrice={product.discountPrice}
                 isNew={product.isNew}
                 isBest={product.isBest}
+                wishlistButton={
+                  <WishlistButton
+                    productId={product.id}
+                    initialWishlisted={wishlistedIds.has(product.id)}
+                    isLoggedIn={user != null}
+                  />
+                }
               />
             ))}
           </div>
@@ -101,6 +116,13 @@ export default async function Home() {
                 discountPrice={product.discountPrice}
                 isNew={product.isNew}
                 isBest={product.isBest}
+                wishlistButton={
+                  <WishlistButton
+                    productId={product.id}
+                    initialWishlisted={wishlistedIds.has(product.id)}
+                    isLoggedIn={user != null}
+                  />
+                }
               />
             ))}
           </div>

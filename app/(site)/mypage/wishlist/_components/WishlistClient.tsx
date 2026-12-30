@@ -6,25 +6,20 @@ import { useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CheckBox } from '@/components/common/CheckBox';
+import type { WishlistItem } from '@/lib/db/wishlist';
 
-type WishlistItem = {
-  id: number;
-  name: string;
-  thumbnailUrl: string;
-  price: number;
-  discountPrice: number | null;
-};
+import { removeWishlistItemsAction } from '../../../_actions/wishlist';
 
 function formatPrice(value: number) {
   return `${value.toLocaleString('ko-KR')}원`;
 }
 
-// 위시리스트 기능(찜 저장)은 아직 DB 연동 전이라 화면 안에서만 선택/삭제가 동작한다.
 function WishlistClient({ items: initialItems }: { items: WishlistItem[] }) {
   const [items, setItems] = useState(initialItems);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(
     () => new Set(initialItems.map((item) => item.id))
   );
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   function toggleSelected(id: number) {
     setSelectedIds((prev) => {
@@ -39,13 +34,22 @@ function WishlistClient({ items: initialItems }: { items: WishlistItem[] }) {
     setSelectedIds((prev) => (prev.size === items.length ? new Set() : new Set(items.map((i) => i.id))));
   }
 
-  function removeItems(ids: Set<number>) {
+  async function removeItems(ids: Set<number>) {
+    if (ids.size === 0) return;
+    const prevItems = items;
+
     setItems((prev) => prev.filter((item) => !ids.has(item.id)));
     setSelectedIds((prev) => {
       const next = new Set(prev);
       for (const id of ids) next.delete(id);
       return next;
     });
+
+    const result = await removeWishlistItemsAction(Array.from(ids));
+    if (result.error) {
+      setItems(prevItems);
+      setErrorMessage(result.error);
+    }
   }
 
   if (items.length === 0) {
@@ -61,6 +65,8 @@ function WishlistClient({ items: initialItems }: { items: WishlistItem[] }) {
 
   return (
     <div className="flex flex-col gap-6">
+      {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
+
       <div className="flex items-center justify-between border-t border-black pt-4 pb-2">
         <CheckBox
           tone="shop"
@@ -97,7 +103,7 @@ function WishlistClient({ items: initialItems }: { items: WishlistItem[] }) {
               onCheckedChange={() => toggleSelected(item.id)}
               aria-label={`${item.name} 선택`}
             />
-            <Link href={`/products/${item.id}`} className="shrink-0">
+            <Link href={`/products/${item.productId}`} className="shrink-0">
               <Image
                 src={item.thumbnailUrl}
                 alt=""
@@ -107,7 +113,7 @@ function WishlistClient({ items: initialItems }: { items: WishlistItem[] }) {
               />
             </Link>
             <div className="min-w-0 flex-1">
-              <Link href={`/products/${item.id}`} className="text-sm text-neutral-900 hover:underline">
+              <Link href={`/products/${item.productId}`} className="text-sm text-neutral-900 hover:underline">
                 {item.name}
               </Link>
               <p className="mt-1.5 text-sm font-semibold text-neutral-900">
@@ -117,7 +123,7 @@ function WishlistClient({ items: initialItems }: { items: WishlistItem[] }) {
             <div className="flex shrink-0 gap-2">
               <Button
                 nativeButton={false}
-                render={<Link href={`/products/${item.id}`} />}
+                render={<Link href={`/products/${item.productId}`} />}
                 variant="shopOutline"
                 size="small"
               >
@@ -125,7 +131,7 @@ function WishlistClient({ items: initialItems }: { items: WishlistItem[] }) {
               </Button>
               <Button
                 nativeButton={false}
-                render={<Link href={`/products/${item.id}`} />}
+                render={<Link href={`/products/${item.productId}`} />}
                 variant="shopPrimary"
                 size="small"
               >
@@ -140,4 +146,3 @@ function WishlistClient({ items: initialItems }: { items: WishlistItem[] }) {
 }
 
 export { WishlistClient };
-export type { WishlistItem };

@@ -9,6 +9,7 @@ import { Button } from '@/components/common/Button';
 import { cn } from '@/lib/utils';
 
 import { addToCartAction } from '../../../_actions/cart';
+import { WishlistButton } from '../../../_components/WishlistButton';
 
 type ProductOption = {
   id: string;
@@ -47,7 +48,15 @@ function isErrorFeedback(message: string) {
   return message.includes('선택해') || message.includes('품절') || message.includes('오류');
 }
 
-export function ProductDetailClient({ product }: { product: ProductDetailData }) {
+export function ProductDetailClient({
+  product,
+  initialWishlisted,
+  isLoggedIn,
+}: {
+  product: ProductDetailData;
+  initialWishlisted: boolean;
+  isLoggedIn: boolean;
+}) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const galleryImages = useMemo(
@@ -292,6 +301,12 @@ export function ProductDetailClient({ product }: { product: ProductDetailData })
             </p>
           )}
           <div className="flex gap-2">
+            <WishlistButton
+              productId={product.id}
+              initialWishlisted={initialWishlisted}
+              isLoggedIn={isLoggedIn}
+              className="size-11 border border-neutral-300 text-xl backdrop-blur-none hover:border-black"
+            />
             <Button
               variant="shopOutline"
               size="large"

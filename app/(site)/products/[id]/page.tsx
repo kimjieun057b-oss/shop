@@ -4,7 +4,9 @@ import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/domain/seo/JsonLd';
 import { getSessionUser } from '@/lib/auth/session';
 import { getVisibleProductById } from '@/lib/db/products';
+import { recordProductView } from '@/lib/db/recent-views';
 import { getReviewableOrderItemsForProduct, getReviewsForProduct } from '@/lib/db/reviews';
+import { isProductWishlisted } from '@/lib/db/wishlist';
 import { buildBreadcrumbJsonLd, buildProductJsonLd } from '@/lib/seo/schema';
 import { getSiteConfig } from '@/lib/seo/site';
 
@@ -63,10 +65,15 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   const siteConfig = await getSiteConfig();
 
   const sessionUser = await getSessionUser();
-  const [reviews, reviewableOrderItems] = await Promise.all([
+  const [reviews, reviewableOrderItems, isWishlisted] = await Promise.all([
     getReviewsForProduct(product.id),
     sessionUser ? getReviewableOrderItemsForProduct(sessionUser.id, product.id) : Promise.resolve([]),
+    sessionUser ? isProductWishlisted(sessionUser.id, product.id) : Promise.resolve(false),
   ]);
+
+  if (sessionUser) {
+    await recordProductView(sessionUser.id, product.id);
+  }
 
   const productJsonLd = buildProductJsonLd({
     id: product.id,
@@ -93,7 +100,11 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <JsonLd data={productJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
-      <ProductDetailClient product={product} />
+      <ProductDetailClient
+        product={product}
+        initialWishlisted={isWishlisted}
+        isLoggedIn={sessionUser != null}
+      />
       <ProductReviews
         productId={product.id}
         reviews={reviews}

@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { getSessionUser } from '@/lib/auth/session';
 import { getCategoryOptions } from '@/lib/db/categories';
 import { getVisibleProductsPaged, type ProductSort } from '@/lib/db/products';
+import { getWishlistedProductIds } from '@/lib/db/wishlist';
 
 import { ProductCard } from '../_components/ProductCard';
+import { WishlistButton } from '../_components/WishlistButton';
 
 export const metadata: Metadata = {
   title: '전체 상품',
@@ -50,10 +53,15 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     params.sort === 'price_asc' || params.sort === 'price_desc' ? params.sort : 'latest';
   const page = params.page ? Math.max(1, Number(params.page) || 1) : 1;
 
-  const [categories, { items, total }] = await Promise.all([
+  const [user, categories, { items, total }] = await Promise.all([
+    getSessionUser(),
     getCategoryOptions(),
     getVisibleProductsPaged({ categoryId, filter, q: params.q, sort, page, pageSize: PAGE_SIZE }),
   ]);
+
+  const wishlistedIds = user
+    ? await getWishlistedProductIds(user.id, items.map((item) => item.id))
+    : new Set<number>();
 
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const selectedCategory = categories.find((category) => category.id === categoryId);
@@ -128,6 +136,13 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
               discountPrice={product.discountPrice}
               isNew={product.isNew}
               isBest={product.isBest}
+              wishlistButton={
+                <WishlistButton
+                  productId={product.id}
+                  initialWishlisted={wishlistedIds.has(product.id)}
+                  isLoggedIn={user != null}
+                />
+              }
             />
           ))}
         </div>
