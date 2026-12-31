@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { Badge, type BadgeProps } from '@/components/common/Badge';
 import type { OrderDetail } from '@/lib/db/orders';
 
 import { CancelRequestForm, type CancelableItem } from '../mypage/orders/[id]/_components/CancelRequestForm';
@@ -14,6 +15,18 @@ const CANCEL_REQUEST_STATUS_LABEL: Record<string, string> = {
   승인: '승인(환불 완료)',
   반려: '반려',
 };
+
+// 주문내역 목록 화면의 상태 배지와 톤을 맞춘다.
+const ORDER_STATUS_BADGE_VARIANT: Record<string, BadgeProps['variant']> = {
+  결제완료: 'primary',
+  배송준비: 'primary',
+  배송중: 'primary',
+  배송완료: 'success',
+  취소요청: 'warning',
+  환불완료: 'default',
+};
+
+const TRACKED_STATUSES = new Set(['배송중', '배송완료']);
 
 function OrderDetailView({
   order,
@@ -34,8 +47,19 @@ function OrderDetailView({
 
   const hasPendingRequest = order.cancelRequests.some((request) => request.status === '요청');
 
+  const showTrackingInfo = TRACKED_STATUSES.has(order.status) && order.carrier && order.trackingNumber;
+
   return (
     <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-4">
+        <Badge variant={ORDER_STATUS_BADGE_VARIANT[order.status] ?? 'default'}>{order.status}</Badge>
+        {showTrackingInfo && (
+          <span className="text-sm text-neutral-500">
+            {order.carrier} {order.trackingNumber}
+          </span>
+        )}
+      </div>
+
       <section className="flex flex-col divide-y divide-neutral-100 border border-neutral-200">
         {order.items.map((item, index) => (
           <div key={index} className="flex items-center gap-4 p-4">

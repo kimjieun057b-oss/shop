@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CheckBox } from '@/components/common/CheckBox';
@@ -72,6 +72,10 @@ function EventsPageClient({ events: initialEvents }: EventsPageClientProps) {
   const { showToast } = useAdminToastContext();
 
   const [events, setEvents] = useState<EventListItem[]>(initialEvents);
+
+  useEffect(() => {
+    setEvents(initialEvents);
+  }, [initialEvents]);
   const [keyword, setKeyword] = useState('');
   const [progressFilter, setProgressFilter] = useState<ProgressFilter>('전체');
   const [sortOption, setSortOption] = useState<SortOption>('latest');

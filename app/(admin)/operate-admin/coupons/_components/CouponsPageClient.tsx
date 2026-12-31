@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import {
@@ -90,6 +90,10 @@ function CouponsPageClient({ coupons: initialCoupons }: CouponsPageClientProps) 
   const { showToast } = useAdminToastContext();
 
   const [coupons, setCoupons] = useState<CouponListItem[]>(initialCoupons);
+
+  useEffect(() => {
+    setCoupons(initialCoupons);
+  }, [initialCoupons]);
   const [keyword, setKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('전체');
 

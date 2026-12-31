@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import {
@@ -74,6 +74,10 @@ function CsPageClient({ inquiries: initialInquiries }: CsPageClientProps) {
   const { showToast } = useAdminToastContext();
 
   const [inquiries, setInquiries] = useState<CSInquiryListItem[]>(initialInquiries);
+
+  useEffect(() => {
+    setInquiries(initialInquiries);
+  }, [initialInquiries]);
   const [keyword, setKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<'전체' | CSInquiryStatus>('전체');
   const [typeFilter, setTypeFilter] = useState<'전체' | CSInquiryType>('전체');

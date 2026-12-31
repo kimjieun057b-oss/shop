@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CheckBox } from '@/components/common/CheckBox';
@@ -76,6 +76,10 @@ function PopupsPageClient({ popups: initialPopups }: PopupsPageClientProps) {
   const { showToast } = useAdminToastContext();
 
   const [popups, setPopups] = useState<PopupListItem[]>(initialPopups);
+
+  useEffect(() => {
+    setPopups(initialPopups);
+  }, [initialPopups]);
   const [keyword, setKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('전체');
   const [sortOption, setSortOption] = useState<SortOption>('order');

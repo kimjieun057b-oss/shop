@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import {
@@ -66,6 +66,10 @@ function ReviewsPageClient({ reviews: initialReviews }: ReviewsPageClientProps) 
   const { showToast } = useAdminToastContext();
 
   const [reviews, setReviews] = useState<AdminReviewListItem[]>(initialReviews);
+
+  useEffect(() => {
+    setReviews(initialReviews);
+  }, [initialReviews]);
   const [keyword, setKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<'전체' | ReviewStatus>('전체');
   const [ratingFilter, setRatingFilter] = useState<'전체' | number>('전체');

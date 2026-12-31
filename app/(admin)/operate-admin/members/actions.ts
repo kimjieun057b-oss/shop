@@ -11,9 +11,19 @@ import { updateUserStatus } from '@/lib/db/users';
 import { MEMBERS_PATH } from '../_components/nav-config';
 import type { MemberStatus } from './_components/types';
 
-async function updateMemberStatusAction(id: number, status: MemberStatus): Promise<void> {
-  await updateUserStatus(id, status);
+type UpdateStatusResult = { error?: string };
+
+async function updateMemberStatusAction(
+  id: number,
+  status: MemberStatus,
+  reason: string
+): Promise<UpdateStatusResult> {
+  if (status !== '정상' && !reason.trim()) {
+    return { error: '정지·탈퇴 사유를 입력해 주세요.' };
+  }
+  await updateUserStatus(id, status, reason);
   revalidatePath(MEMBERS_PATH);
+  return {};
 }
 
 async function getMemberCouponsAction(memberId: number): Promise<CouponDisplayItem[]> {

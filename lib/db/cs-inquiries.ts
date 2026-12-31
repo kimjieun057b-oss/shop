@@ -46,6 +46,11 @@ function formatDate(value: string): string {
   return value.slice(0, 10);
 }
 
+// "2026-12-18 07:34:10" -> "2026-12-18 07:34" (초 제외). 관리자 화면 전용.
+function formatDateTime(value: string): string {
+  return value.slice(0, 16);
+}
+
 function toInquiryDetail(row: InquiryDbRow, orderNo: string | null): InquiryDetail {
   return {
     id: row.id,
@@ -56,7 +61,7 @@ function toInquiryDetail(row: InquiryDbRow, orderNo: string | null): InquiryDeta
     status: row.status,
     createdAt: formatDate(row.created_at),
     adminReply: row.admin_reply,
-    repliedAt: row.replied_at,
+    repliedAt: row.replied_at ? formatDate(row.replied_at) : null,
   };
 }
 
@@ -81,7 +86,7 @@ async function getInquiriesForAdmin(): Promise<CSInquiryListItem[]> {
     title: row.title,
     content: row.content,
     status: row.status,
-    createdAt: formatDate(row.created_at),
+    createdAt: formatDateTime(row.created_at),
     adminReply: row.admin_reply,
     repliedAt: row.replied_at,
   }));

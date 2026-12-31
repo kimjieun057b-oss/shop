@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CheckBox } from '@/components/common/CheckBox';
@@ -81,6 +81,10 @@ function OrdersPageClient({ orders: initialOrders }: { orders: OrderRow[] }) {
   const { showToast } = useAdminToastContext();
   const searchParams = useSearchParams();
   const [orders, setOrders] = useState<OrderRow[]>(initialOrders);
+
+  useEffect(() => {
+    setOrders(initialOrders);
+  }, [initialOrders]);
   const [statusFilter, setStatusFilter] = useState<'전체' | OrderStatus>(() => {
     const statusParam = searchParams.get('status');
     return ORDER_FILTER_TABS.includes(statusParam as (typeof ORDER_FILTER_TABS)[number])
@@ -191,17 +195,17 @@ function OrdersPageClient({ orders: initialOrders }: { orders: OrderRow[] }) {
         order.id === detailOrder.id ? { ...order, status: pendingStatus } : order
       )
     );
-    showToast(`주문번호 ${detailOrder.no}의 상태가 '${pendingStatus}'(으)로 변경되었습니다.`);
     closeDetail();
 
-    try {
-      await updateOrderStatusAction(detailOrder.id, pendingStatus);
-    } catch {
+    const result = await updateOrderStatusAction(detailOrder.id, pendingStatus);
+    if (result.error) {
       setOrders((prev) =>
         prev.map((order) => (order.id === detailOrder.id ? { ...order, status: prevStatus } : order))
       );
-      showToast('상태 변경 중 오류가 발생했습니다. 다시 시도해 주세요.');
+      showToast(result.error);
+      return;
     }
+    showToast(`주문번호 ${detailOrder.no}의 상태가 '${pendingStatus}'(으)로 변경되었습니다.`);
   }
 
   return (

@@ -8,8 +8,12 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 type RadioSize = 'large' | 'medium';
+type RadioTone = 'default' | 'shop';
 
-const RadioGroupSizeContext = createContext<RadioSize>('large');
+const RadioGroupContext = createContext<{ size: RadioSize; tone: RadioTone }>({
+  size: 'large',
+  tone: 'default',
+});
 
 // 바깥 원 버튼
 const radioControlVariants = cva(
@@ -20,9 +24,16 @@ const radioControlVariants = cva(
         large: 'size-6',
         medium: 'size-5',
       },
+      // 쇼핑몰(고객) 화면 전용 — docs/DESIGN_SYSTEM_SHOP.md. 어드민(primary/blue)과
+      // 톤을 공유하지 않는 모노크롬 라디오. 기존 admin 사용처는 기본값 그대로 유지.
+      tone: {
+        default: '',
+        shop: 'border-neutral-300 focus-visible:ring-black data-checked:border-black',
+      },
     },
     defaultVariants: {
       size: 'large',
+      tone: 'default',
     },
   }
 );
@@ -36,9 +47,14 @@ const radioIndicatorVariants = cva(
         large: 'size-2.5',
         medium: 'size-2',
       },
+      tone: {
+        default: '',
+        shop: 'bg-black',
+      },
     },
     defaultVariants: {
       size: 'large',
+      tone: 'default',
     },
   }
 );
@@ -50,15 +66,22 @@ const radioDescriptionClassName = 'text-sm text-gray-400';
 type RadioGroupProps = RadioGroupPrimitive.Props &
   VariantProps<typeof radioControlVariants>;
 
-function RadioGroup({ className, size = 'large', ...props }: RadioGroupProps) {
+function RadioGroup({
+  className,
+  size = 'large',
+  tone = 'default',
+  ...props
+}: RadioGroupProps) {
   return (
-    <RadioGroupSizeContext.Provider value={size ?? 'large'}>
+    <RadioGroupContext.Provider
+      value={{ size: size ?? 'large', tone: tone ?? 'default' }}
+    >
       <RadioGroupPrimitive
         data-slot="radio-group"
         className={cn('flex flex-col gap-3', className)}
         {...props}
       />
-    </RadioGroupSizeContext.Provider>
+    </RadioGroupContext.Provider>
   );
 }
 
@@ -69,20 +92,20 @@ type RadioProps = Omit<RadioPrimitive.Root.Props, 'className' | 'children'> & {
 };
 
 function Radio({ className, label, description, ...props }: RadioProps) {
-  const size = useContext(RadioGroupSizeContext);
+  const { size, tone } = useContext(RadioGroupContext);
 
   const control = (
     <RadioPrimitive.Root
       data-slot="radio"
       className={cn(
-        radioControlVariants({ size }),
+        radioControlVariants({ size, tone }),
         !label && !description && className
       )}
       {...props}
     >
       <RadioPrimitive.Indicator
         data-slot="radio-indicator"
-        className={radioIndicatorVariants({ size })}
+        className={radioIndicatorVariants({ size, tone })}
       />
     </RadioPrimitive.Root>
   );

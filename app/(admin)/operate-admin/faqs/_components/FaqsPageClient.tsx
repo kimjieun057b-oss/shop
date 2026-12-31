@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CheckBox } from '@/components/common/CheckBox';
@@ -55,6 +55,10 @@ function FaqsPageClient({ faqs: initialFaqs }: FaqsPageClientProps) {
   const { showToast } = useAdminToastContext();
 
   const [faqs, setFaqs] = useState<FaqListItem[]>(initialFaqs);
+
+  useEffect(() => {
+    setFaqs(initialFaqs);
+  }, [initialFaqs]);
   const [keyword, setKeyword] = useState('');
   const [pinFilter, setPinFilter] = useState<PinFilter>('전체');
   const [sortOption, setSortOption] = useState<SortOption>('latest');

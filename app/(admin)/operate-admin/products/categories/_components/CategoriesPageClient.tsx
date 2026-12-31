@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import {
@@ -68,6 +68,10 @@ function CategoriesPageClient({ categories: initialCategories }: CategoriesPageC
   const { showToast } = useAdminToastContext();
 
   const [categories, setCategories] = useState<CategoryListItem[]>(initialCategories);
+
+  useEffect(() => {
+    setCategories(initialCategories);
+  }, [initialCategories]);
   const [keyword, setKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('전체');
 

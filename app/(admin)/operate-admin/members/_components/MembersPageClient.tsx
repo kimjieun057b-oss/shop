@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CheckBox } from '@/components/common/CheckBox';
@@ -80,6 +80,10 @@ function MembersPageClient({ members: initialMembers, couponOptions }: MembersPa
   const { showToast } = useAdminToastContext();
 
   const [members, setMembers] = useState<MemberListItem[]>(initialMembers);
+
+  useEffect(() => {
+    setMembers(initialMembers);
+  }, [initialMembers]);
   const [keyword, setKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('전체');
   const [sortOption, setSortOption] = useState<SortOption>('latest');
@@ -87,6 +91,7 @@ function MembersPageClient({ members: initialMembers, couponOptions }: MembersPa
 
   const [detailMemberId, setDetailMemberId] = useState<number | null>(null);
   const [pendingStatus, setPendingStatus] = useState<MemberStatus>('정상');
+  const [statusReason, setStatusReason] = useState('');
   const [memberCoupons, setMemberCoupons] = useState<CouponDisplayItem[]>([]);
   const [isLoadingCoupons, setIsLoadingCoupons] = useState(false);
   const [issueCouponId, setIssueCouponId] = useState('');
@@ -151,6 +156,7 @@ function MembersPageClient({ members: initialMembers, couponOptions }: MembersPa
   function openDetail(member: MemberListItem) {
     setDetailMemberId(member.id);
     setPendingStatus(member.status);
+    setStatusReason('');
     setIssueCouponId('');
     setMileageAmount('');
     setMileageReason('');
@@ -246,25 +252,36 @@ function MembersPageClient({ members: initialMembers, couponOptions }: MembersPa
       return;
     }
 
+    if (pendingStatus !== '정상' && !statusReason.trim()) {
+      showToast('정지·탈퇴 사유를 입력해 주세요.');
+      return;
+    }
+
     const prevStatus = detailMember.status;
+    const prevReason = detailMember.statusReason;
+    const nextReason = pendingStatus === '정상' ? null : statusReason.trim();
     setMembers((prev) =>
       prev.map((member) =>
-        member.id === detailMember.id ? { ...member, status: pendingStatus } : member
+        member.id === detailMember.id
+          ? { ...member, status: pendingStatus, statusReason: nextReason }
+          : member
       )
     );
-    showToast(`${detailMember.name} 회원의 상태가 '${pendingStatus}'(으)로 변경되었습니다.`);
     closeDetail();
 
-    try {
-      await updateMemberStatusAction(detailMember.id, pendingStatus);
-    } catch {
+    const result = await updateMemberStatusAction(detailMember.id, pendingStatus, statusReason);
+    if (result.error) {
       setMembers((prev) =>
         prev.map((member) =>
-          member.id === detailMember.id ? { ...member, status: prevStatus } : member
+          member.id === detailMember.id
+            ? { ...member, status: prevStatus, statusReason: prevReason }
+            : member
         )
       );
-      showToast('상태 변경 중 오류가 발생했습니다. 다시 시도해 주세요.');
+      showToast(result.error);
+      return;
     }
+    showToast(`${detailMember.name} 회원의 상태가 '${pendingStatus}'(으)로 변경되었습니다.`);
   }
 
   return (
@@ -457,17 +474,33 @@ function MembersPageClient({ members: initialMembers, couponOptions }: MembersPa
                   </div>
                 </dl>
 
-                <div className="mt-5 flex items-center justify-between rounded-md border border-gray-200 bg-gray-50 px-3.75 py-3">
-                  <span className="text-sm font-medium text-gray-700">회원 상태 변경</span>
-                  <AdminSelect
-                    aria-label="회원 상태 변경"
-                    value={pendingStatus}
-                    onChange={(event) => setPendingStatus(event.target.value as MemberStatus)}
-                  >
-                    <option value="정상">정상</option>
-                    <option value="정지">정지</option>
-                    <option value="탈퇴">탈퇴</option>
-                  </AdminSelect>
+                <div className="mt-5 rounded-md border border-gray-200 bg-gray-50 px-3.75 py-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-gray-700">회원 상태 변경</span>
+                    <AdminSelect
+                      aria-label="회원 상태 변경"
+                      value={pendingStatus}
+                      onChange={(event) => setPendingStatus(event.target.value as MemberStatus)}
+                    >
+                      <option value="정상">정상</option>
+                      <option value="정지">정지</option>
+                      <option value="탈퇴">탈퇴</option>
+                    </AdminSelect>
+                  </div>
+                  {pendingStatus !== '정상' && (
+                    <textarea
+                      value={statusReason}
+                      onChange={(event) => setStatusReason(event.target.value)}
+                      placeholder={`${pendingStatus} 사유를 입력해 주세요.`}
+                      rows={2}
+                      className="mt-2.5 w-full resize-none rounded-md border border-gray-200 p-2 text-sm focus:border-gray-400 focus:outline-none"
+                    />
+                  )}
+                  {detailMember.status !== '정상' && detailMember.statusReason && (
+                    <p className="mt-2.5 text-xs text-gray-400">
+                      현재 {detailMember.status} 사유: {detailMember.statusReason}
+                    </p>
+                  )}
                 </div>
 
                 <div className="mt-5">

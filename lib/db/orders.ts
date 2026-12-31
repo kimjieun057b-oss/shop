@@ -64,6 +64,8 @@ export type OrderDetail = {
   recipientName: string;
   recipientPhone: string;
   recipientAddress: string;
+  carrier: string;
+  trackingNumber: string;
   createdAt: string;
   items: OrderItem[];
   cancelRequests: CancelRequest[];
@@ -328,8 +330,21 @@ async function getTopSellingProductsThisMonth(limit = 5): Promise<TopSellingProd
   }));
 }
 
+// '배송중'·'배송완료'는 택배사/운송장번호가 입력된(=배송관리에서 발송 처리를 거친) 주문만
+// 전환 가능하다. 그렇지 않으면 운송장 정보 없이 배송 단계만 앞서가는 상태가 된다.
 async function updateOrderStatus(id: number, status: OrderStatus): Promise<void> {
   const db = await getDb();
+
+  if (status === '배송중' || status === '배송완료') {
+    const order = await db
+      .prepare('SELECT carrier, tracking_number FROM orders WHERE id = ?')
+      .bind(id)
+      .first<{ carrier: string; tracking_number: string }>();
+    if (!order?.carrier || !order?.tracking_number) {
+      throw new Error('택배사·운송장번호가 입력되지 않은 주문입니다. 배송관리에서 발송 처리를 먼저 진행해 주세요.');
+    }
+  }
+
   await db
     .prepare('UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
     .bind(status, id)
@@ -470,6 +485,8 @@ async function getOrderById(userId: number, orderId: number): Promise<OrderDetai
     recipientName: order.recipient_name,
     recipientPhone: order.recipient_phone,
     recipientAddress: order.recipient_address,
+    carrier: order.carrier,
+    trackingNumber: order.tracking_number,
     createdAt: order.created_at,
     items: itemRows.map(toOrderItem),
     cancelRequests,

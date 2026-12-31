@@ -14,6 +14,7 @@ export type MemberListItem = {
   name: string;
   phone: string;
   status: MemberStatus;
+  statusReason: string | null;
   createdAt: string;
   lastLoginAt: string;
   orderCount: number;

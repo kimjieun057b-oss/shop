@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CheckBox } from '@/components/common/CheckBox';
@@ -67,6 +67,11 @@ function NoticesPageClient({ notices: initialNotices, policies: initialPolicies 
   const [mainTab, setMainTab] = useState<NoticeMainTab>('공지사항');
 
   const [notices, setNotices] = useState<NoticeListItem[]>(initialNotices);
+
+  useEffect(() => {
+    setNotices(initialNotices);
+  }, [initialNotices]);
+
   const [keyword, setKeyword] = useState('');
   const [pinFilter, setPinFilter] = useState<PinFilter>('전체');
   const [sortOption, setSortOption] = useState<SortOption>('latest');
@@ -75,6 +80,10 @@ function NoticesPageClient({ notices: initialNotices, policies: initialPolicies 
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
 
   const [policies, setPolicies] = useState<PolicyDocument[]>(initialPolicies);
+
+  useEffect(() => {
+    setPolicies(initialPolicies);
+  }, [initialPolicies]);
 
   const summary = useMemo(() => {
     const pinned = notices.filter((notice) => notice.isPinned).length;

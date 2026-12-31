@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CheckBox } from '@/components/common/CheckBox';
@@ -50,6 +50,10 @@ function ShippingPageClient({ rows: initialRows }: { rows: ShippingRow[] }) {
   const router = useRouter();
   const { showToast } = useAdminToastContext();
   const [rows, setRows] = useState<ShippingRow[]>(initialRows);
+
+  useEffect(() => {
+    setRows(initialRows);
+  }, [initialRows]);
   const [statusFilter, setStatusFilter] = useState<'전체' | ShipStatus>('전체');
   const [keyword, setKeyword] = useState('');
   const [page, setPage] = useState(1);

@@ -8,6 +8,7 @@ type MemberDbRow = {
   name: string;
   phone: string;
   status: MemberStatus;
+  status_reason: string;
   created_at: string;
   last_login_at: string | null;
   order_count: number;
@@ -37,6 +38,7 @@ function toMemberListItem(row: MemberDbRow): MemberListItem {
     name: row.name,
     phone: maskPhone(row.phone),
     status: row.status,
+    statusReason: row.status_reason || null,
     createdAt: row.created_at.slice(0, 10),
     lastLoginAt: row.last_login_at ? formatDateTime(row.last_login_at) : '-',
     orderCount: row.order_count,
@@ -56,7 +58,7 @@ async function getMembersForAdmin(): Promise<MemberListItem[]> {
   const db = await getDb();
   const { results } = await db
     .prepare(
-      `SELECT u.id, u.email, u.name, u.phone, u.status, u.created_at, u.last_login_at,
+      `SELECT u.id, u.email, u.name, u.phone, u.status, u.status_reason, u.created_at, u.last_login_at,
               COALESCE(o.order_count, 0) AS order_count,
               COALESCE(o.total_spent, 0) AS total_spent,
               a.recipient_name AS addr_recipient_name,

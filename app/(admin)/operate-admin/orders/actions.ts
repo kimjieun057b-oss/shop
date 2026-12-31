@@ -8,12 +8,17 @@ import { commitCancelApproval, prepareCancelApproval, rejectCancelRequest, updat
 import { ORDERS_PATH } from '../_components/nav-config';
 import type { OrderStatus } from './_components/types';
 
-async function updateOrderStatusAction(id: number, status: OrderStatus): Promise<void> {
-  await updateOrderStatus(id, status);
-  revalidatePath(ORDERS_PATH);
-}
-
 type ActionResult = { error?: string };
+
+async function updateOrderStatusAction(id: number, status: OrderStatus): Promise<ActionResult> {
+  try {
+    await updateOrderStatus(id, status);
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : '상태 변경에 실패했습니다.' };
+  }
+  revalidatePath(ORDERS_PATH);
+  return {};
+}
 
 // 고객이 요청한 취소/환불을 승인한다. 실제 토스페이먼츠 결제취소 API가 성공했을 때만
 // DB에 반영한다(결제 승인 때와 같은 순서 — 외부 API 먼저, 성공해야 커밋).

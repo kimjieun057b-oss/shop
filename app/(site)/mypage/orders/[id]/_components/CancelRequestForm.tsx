@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CheckBox } from '@/components/common/CheckBox';
+import { Radio, RadioGroup } from '@/components/common/RadioGroup';
 
 import { requestOrderCancelAction } from '../../../../_actions/order-cancel';
 
@@ -16,6 +17,16 @@ type CancelableItem = {
   remainingQuantity: number;
 };
 
+const CANCEL_REASON_OPTIONS = [
+  '단순 변심',
+  '상품 불량/파손',
+  '배송 지연',
+  '주문 실수',
+  '기타',
+] as const;
+
+const OTHER_REASON = '기타';
+
 function formatPrice(value: number) {
   return `${value.toLocaleString('ko-KR')}원`;
 }
@@ -23,7 +34,8 @@ function formatPrice(value: number) {
 function CancelRequestForm({ orderId, items }: { orderId: number; items: CancelableItem[] }) {
   const router = useRouter();
   const [quantities, setQuantities] = useState<Record<number, number>>({});
-  const [reason, setReason] = useState('');
+  const [reasonOption, setReasonOption] = useState<string | null>(null);
+  const [customReason, setCustomReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,10 +64,16 @@ function CancelRequestForm({ orderId, items }: { orderId: number; items: Cancela
       setError('취소/환불할 상품을 선택해 주세요.');
       return;
     }
-    if (!reason.trim()) {
+    if (!reasonOption) {
+      setError('취소/환불 사유를 선택해 주세요.');
+      return;
+    }
+    if (reasonOption === OTHER_REASON && !customReason.trim()) {
       setError('취소/환불 사유를 입력해 주세요.');
       return;
     }
+
+    const reason = reasonOption === OTHER_REASON ? customReason.trim() : reasonOption;
 
     setIsSubmitting(true);
     try {
@@ -125,13 +143,30 @@ function CancelRequestForm({ orderId, items }: { orderId: number; items: Cancela
         })}
       </div>
 
-      <textarea
-        value={reason}
-        onChange={(event) => setReason(event.target.value)}
-        placeholder="취소/환불 사유를 입력해 주세요."
-        rows={3}
-        className="mt-4 w-full resize-none border border-neutral-300 p-2.5 text-sm focus:border-black focus:outline-none"
-      />
+      <RadioGroup
+        tone="shop"
+        size="medium"
+        className="mt-4 gap-2.5"
+        value={reasonOption}
+        onValueChange={(value) => setReasonOption(value as string)}
+      >
+        {CANCEL_REASON_OPTIONS.map((option) => (
+          <label key={option} className="flex cursor-pointer items-center gap-2.5 text-sm text-neutral-700">
+            <Radio value={option} />
+            {option}
+          </label>
+        ))}
+      </RadioGroup>
+
+      {reasonOption === OTHER_REASON && (
+        <textarea
+          value={customReason}
+          onChange={(event) => setCustomReason(event.target.value)}
+          placeholder="취소/환불 사유를 입력해 주세요."
+          rows={3}
+          className="mt-3 w-full resize-none border border-neutral-300 p-2.5 text-sm focus:border-black focus:outline-none"
+        />
+      )}
 
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
 

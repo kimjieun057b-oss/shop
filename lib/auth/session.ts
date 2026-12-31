@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 
 import { getKv } from '@/lib/cloudflare';
+import { getUserStatus } from '@/lib/db/users';
 
 const SESSION_COOKIE = 'session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7일
@@ -39,7 +40,17 @@ async function getSessionUser(): Promise<SessionUser | null> {
   const raw = await kv.get(`${SESSION_KV_PREFIX}${sessionId}`);
   if (!raw) return null;
 
-  return JSON.parse(raw) as SessionUser;
+  const user = JSON.parse(raw) as SessionUser;
+
+  // 정지/탈퇴 처리는 세션 발급 이후에도 다음 요청부터 바로 반영되어야 하므로, 쿠키만 보고
+  // 믿지 않고 매 요청마다 최신 상태를 확인한다. 이미 정상이 아니면 세션 자체를 지운다.
+  const status = await getUserStatus(user.id);
+  if (status !== '정상') {
+    await kv.delete(`${SESSION_KV_PREFIX}${sessionId}`);
+    return null;
+  }
+
+  return user;
 }
 
 async function updateSessionUser(patch: Partial<Omit<SessionUser, 'id'>>): Promise<void> {

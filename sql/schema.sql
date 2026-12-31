@@ -5,6 +5,7 @@
 
 -- 회원(고객) 계정. password_hash는 "iterations:salt:hash"(PBKDF2, 각 hex) 형식으로 저장한다.
 -- status는 관리자 회원관리에서 변경하는 정상/정지/탈퇴 상태값이며, 정지·탈퇴 상태는 로그인을 막는다.
+-- status_reason은 정지/탈퇴로 바꿀 때 관리자가 입력한 사유(정상으로 되돌리면 비움)다.
 -- last_login_at은 로그인(가입 직후 자동 로그인 포함) 성공 시마다 갱신되고, 로그인 이력이
 -- 없으면 NULL이다.
 CREATE TABLE IF NOT EXISTS users (
@@ -14,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
   name TEXT NOT NULL,
   phone TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT '정상',
+  status_reason TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
   last_login_at TEXT
 );
